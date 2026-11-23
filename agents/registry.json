@@ -1,0 +1,55 @@
+{
+  "_note": "רישום מרכזי אחד: כל סוכן, מתי הוא רץ, ואם הוא משתמש בג'מיני. המנהל מריץ רק מה שכתוב כאן – אין כפילויות. days: 0=שני ... 6=ראשון (לפי פייתון).",
+  "agents": [
+    {
+      "id": "login-check",
+      "name": "בדיקת התחברויות",
+      "group": "ניהול",
+      "type": "python",
+      "script": "browser/check_logins.py",
+      "schedule": { "daily_at": "07:15" },
+      "timeout_min": 10,
+      "priority": 1,
+      "enabled": true
+    },
+    {
+      "id": "summary-morning",
+      "name": "סיכום בוקר",
+      "group": "ניהול",
+      "type": "python",
+      "script": "core/summary.py",
+      "args": ["morning"],
+      "schedule": { "daily_at": "08:00" },
+      "timeout_min": 5,
+      "priority": 2,
+      "enabled": true
+    },
+    {
+      "id": "summary-evening",
+      "name": "סיכום ערב",
+      "group": "ניהול",
+      "type": "python",
+      "script": "core/summary.py",
+      "args": ["evening"],
+      "schedule": { "daily_at": "21:00" },
+      "timeout_min": 5,
+      "priority": 2,
+      "enabled": true
+    },
+    {
+      "id": "product-hunter",
+      "name": "צייד מוצרים",
+      "group": "חנות + אינסטגרם",
+      "type": "claude",
+      "agent": "product-hunter",
+      "task": "מצא היום מוצרים חדשים לחנות לפי ההוראות שלך ושלח אותם לאישור של יריב. אל תיצור שום מוצר בחנות.",
+      "schedule": { "daily_at": "10:00" },
+      "uses_gemini": false,
+      "timeout_min": 50,
+      "stuck_after_min": 20,
+      "max_turns": 80,
+      "priority": 20,
+      "enabled": true
+    }
+  ]
+}

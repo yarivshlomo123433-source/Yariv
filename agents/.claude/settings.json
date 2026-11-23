@@ -1,0 +1,12 @@
+{
+  "enabledMcpjsonServers": ["playwright"],
+  "permissions": {
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(rm -rf:*)",
+      "Read(./config.json)"
+    ]
+  }
+}

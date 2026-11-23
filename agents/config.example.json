@@ -1,0 +1,56 @@
+{
+  "_note": "ברירות מחדל. לא לערוך כאן – להעתיק ל-config.json (setup עושה את זה) ולערוך שם. config.json לא עולה לגיטהאב.",
+
+  "telegram": {
+    "bot_token": "",
+    "chat_id": ""
+  },
+  "quiet_hours": { "start": "23:30", "end": "07:00" },
+  "alerts_ignore_quiet_hours": false,
+
+  "max_parallel": 2,
+  "catch_up_hours": 4,
+  "default_max_turns": 60,
+  "claude_command": "",
+  "dashboard_port": 8765,
+
+  "watchdog": {
+    "orchestrator_max_silence_min": 15,
+    "bot_max_silence_min": 10,
+    "default_stuck_after_min": 20,
+    "gemini_max_hold_min": 90,
+    "repeat_hours": 3
+  },
+
+  "content_dir": "C:\\Users\\yariv\\OneDrive\\Desktop\\סוכנים - של קלוד",
+
+  "browser": {
+    "chrome_path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "profile_dir": "C:\\yariv-agents-data\\chrome-profile",
+    "downloads_dir": "C:\\yariv-agents-data\\downloads",
+    "cdp_port": 9222,
+    "login_checks": [
+      { "name": "Shopify", "url": "https://admin.shopify.com/", "logged_out_if_url_contains": ["accounts.shopify.com", "/login"] },
+      { "name": "DSers", "url": "https://www.dsers.com/app/", "logged_out_if_url_contains": ["login", "signin"] },
+      { "name": "Gemini", "url": "https://gemini.google.com/app", "logged_out_if_url_contains": ["accounts.google.com"],
+        "logged_out_if_selector": "a[href*='accounts.google.com/ServiceLogin']" },
+      { "name": "YouTube Studio", "url": "https://studio.youtube.com/", "logged_out_if_url_contains": ["accounts.google.com"] },
+      { "name": "TikTok Studio", "url": "https://www.tiktok.com/tiktokstudio", "logged_out_if_url_contains": ["/login"] }
+    ]
+  },
+
+  "store": {
+    "domain": "toyvella.store",
+    "currency": "USD",
+    "min_margin_percent": 40,
+    "min_profit_usd": 8,
+    "approval_days": [],
+    "supplier_rules": {
+      "min_store_age_years": 1,
+      "min_positive_feedback_percent": 95,
+      "min_product_rating": 4.7,
+      "must_ship_to": "US"
+    },
+    "products_per_day": 2
+  }
+}

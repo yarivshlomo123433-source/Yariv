@@ -1,0 +1,15 @@
+# local, private or generated – never to GitHub
+config.json
+.venv/
+status/
+state/
+logs/
+output/
+approvals/pending/
+approvals/approved/
+approvals/rejected/
+approvals/media/
+journal.md
+__pycache__/
+*.pyc
+_לבדיקה/
