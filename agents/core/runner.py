@@ -80,6 +80,9 @@ def build_claude_command(agent: dict, cfg: dict, run_id: str) -> tuple[list[str]
     model = agent.get("model") or meta.get("model")
     if model and model != "inherit":
         cmd += ["--model", model]
+    content = cfg.get("content_dir")
+    if content and os.path.isdir(content):
+        cmd += ["--add-dir", content]
     tools = split_tools(meta.get("tools", ""))
     if tools:
         cmd += ["--allowedTools", *tools]
@@ -118,11 +121,13 @@ def main() -> int:
     rec.update({"run_id": run_id, "pid": os.getpid(), "last_start": iso(), "running": True})
     write_json(run_file(agent["id"]), rec)
 
-    gemini = bool(agent.get("uses_gemini"))
-    if gemini and not locks.acquire("gemini", agent["id"]):
-        h = locks.holder("gemini") or {}
-        set_status(agent["id"], "idle", f"ממתין לג'מיני (תפוס ע\"י {h.get('owner', '?')})")
-        rec.update({"running": False, "last_end": iso(), "last_exit": "waiting_gemini"})
+    needed = locks.resources(agent)
+    busy = locks.acquire_all(needed, agent["id"]) if needed else None
+    if busy:
+        h = locks.holder(busy) or {}
+        label = locks.LOCK_LABELS.get(busy, busy)
+        set_status(agent["id"], "idle", f"ממתין ל{label} (תפוס ע\"י {h.get('owner', '?')})")
+        rec.update({"running": False, "last_end": iso(), "last_exit": f"waiting_{busy}"})
         write_json(run_file(agent["id"]), rec)
         return 0
 
@@ -161,8 +166,8 @@ def main() -> int:
         code, exit_label = None, "not_found"
         set_status(agent["id"], "failed", f"לא נמצאה תוכנה להרצה: {e}")
     finally:
-        if gemini:
-            locks.release("gemini", owner=agent["id"])
+        for n in needed:
+            locks.release(n, owner=agent["id"])
 
     tail = ""
     try:

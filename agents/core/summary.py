@@ -38,6 +38,14 @@ def build(kind: str) -> str:
         extra = f" ({done} הצליחו, {failed} נכשלו)" if (done or failed) else ""
         lines.append(f"{icon} {a.get('name', a['id'])} | {st.get('step', '—')}{extra}")
 
+    if kind == "morning":
+        from common import STATE_DIR, now
+        day = now().strftime("%Y-%m-%d")
+        for name in (f"store-{day}.md", f"security-{day}.md"):
+            rep = STATE_DIR / "reports" / name
+            if rep.exists():
+                lines += ["", rep.read_text(encoding="utf-8").strip()]
+
     pending = list_items("pending")
     lines += ["", f"🟡 מחכים לאישור שלך: {len(pending)}"]
     for p in pending[:10]:

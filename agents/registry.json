@@ -1,15 +1,58 @@
 {
-  "_note": "רישום מרכזי אחד: כל סוכן, מתי הוא רץ, ואם הוא משתמש בג'מיני. המנהל מריץ רק מה שכתוב כאן – אין כפילויות. days: 0=שני ... 6=ראשון (לפי פייתון).",
+  "_note": "רישום מרכזי אחד: כל סוכן, מתי הוא רץ, ואם הוא משתמש בג'מיני. המנהל מריץ רק מה שכתוב כאן – אין כפילויות. days: 0=שני ... 6=ראשון (לפי פייתון). locks: משאבים בלעדיים (\"browser\"); uses_gemini תופס גם את הדפדפן. when_approved: רץ רק כשיש פריט מאושר שמחכה לו.",
   "agents": [
+    {
+      "id": "security",
+      "name": "אבטחה",
+      "group": "ניהול",
+      "type": "claude",
+      "agent": "security",
+      "task": "בצע את בדיקת האבטחה היומית לפי ההוראות שלך.",
+      "schedule": {
+        "daily_at": "06:30"
+      },
+      "locks": [
+        "browser"
+      ],
+      "timeout_min": 30,
+      "stuck_after_min": 20,
+      "max_turns": 50,
+      "priority": 5,
+      "enabled": true
+    },
     {
       "id": "login-check",
       "name": "בדיקת התחברויות",
       "group": "ניהול",
       "type": "python",
       "script": "browser/check_logins.py",
-      "schedule": { "daily_at": "07:15" },
+      "schedule": {
+        "daily_at": "07:15"
+      },
       "timeout_min": 10,
       "priority": 1,
+      "enabled": true,
+      "locks": [
+        "browser"
+      ]
+    },
+    {
+      "id": "morning-report",
+      "name": "דוח בוקר והזמנות",
+      "group": "חנות + אינסטגרם",
+      "type": "claude",
+      "agent": "morning-report",
+      "task": "כתוב את דוח הבוקר של החנות לפי ההוראות שלך. קריאה בלבד.",
+      "schedule": {
+        "daily_at": "07:30"
+      },
+      "locks": [
+        "browser"
+      ],
+      "timeout_min": 25,
+      "stuck_after_min": 15,
+      "max_turns": 50,
+      "priority": 3,
       "enabled": true
     },
     {
@@ -18,8 +61,12 @@
       "group": "ניהול",
       "type": "python",
       "script": "core/summary.py",
-      "args": ["morning"],
-      "schedule": { "daily_at": "08:00" },
+      "args": [
+        "morning"
+      ],
+      "schedule": {
+        "daily_at": "08:00"
+      },
       "timeout_min": 5,
       "priority": 2,
       "enabled": true
@@ -30,8 +77,12 @@
       "group": "ניהול",
       "type": "python",
       "script": "core/summary.py",
-      "args": ["evening"],
-      "schedule": { "daily_at": "21:00" },
+      "args": [
+        "evening"
+      ],
+      "schedule": {
+        "daily_at": "21:00"
+      },
       "timeout_min": 5,
       "priority": 2,
       "enabled": true
@@ -43,12 +94,42 @@
       "type": "claude",
       "agent": "product-hunter",
       "task": "מצא היום מוצרים חדשים לחנות לפי ההוראות שלך ושלח אותם לאישור של יריב. אל תיצור שום מוצר בחנות.",
-      "schedule": { "daily_at": "10:00" },
+      "schedule": {
+        "daily_at": "10:00"
+      },
       "uses_gemini": false,
       "timeout_min": 50,
       "stuck_after_min": 20,
       "max_turns": 80,
       "priority": 20,
+      "enabled": true,
+      "locks": [
+        "browser"
+      ]
+    },
+    {
+      "id": "product-editor",
+      "name": "עורך מוצר",
+      "group": "חנות + אינסטגרם",
+      "type": "claude",
+      "agent": "product-editor",
+      "task": "טפל בפריט המאושר הישן ביותר שמחכה לך, לפי ההוראות שלך.",
+      "schedule": {
+        "every_minutes": 30,
+        "window": [
+          "09:00",
+          "22:00"
+        ]
+      },
+      "when_approved": [
+        "product-hunter",
+        "product-editor"
+      ],
+      "uses_gemini": true,
+      "timeout_min": 60,
+      "stuck_after_min": 25,
+      "max_turns": 120,
+      "priority": 15,
       "enabled": true
     }
   ]

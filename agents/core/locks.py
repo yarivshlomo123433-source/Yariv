@@ -54,3 +54,27 @@ def release(name: str, owner: str | None = None, force: bool = False) -> None:
         path.unlink()
     except FileNotFoundError:
         pass
+
+
+LOCK_LABELS = {"gemini": "ג'מיני", "browser": "הדפדפן"}
+
+
+def resources(agent: dict) -> list[str]:
+    """Shared resources an agent needs exclusively. Gemini runs in the browser,
+    so a Gemini agent also holds the browser."""
+    res = list(agent.get("locks", []))
+    if agent.get("uses_gemini"):
+        res += ["gemini", "browser"]
+    return sorted(set(res))
+
+
+def acquire_all(names: list[str], owner: str) -> str | None:
+    """Take every lock or none. Returns the name that was busy, or None on success."""
+    taken = []
+    for n in names:
+        if not acquire(n, owner):
+            for t in taken:
+                release(t, owner=owner)
+            return n
+        taken.append(n)
+    return None

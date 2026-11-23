@@ -1,7 +1,7 @@
 ---
 name: product-hunter
 description: צייד מוצרים לחנות Toyvella (אביזרים לכלבים וחתולים). מוצא מוצרים טרנדיים עם ספק מאומת באליאקספרס, מחשב רווח, ושולח ליריב לאישור. לעולם לא יוצר מוצר בחנות.
-tools: Read, Write, Glob, Grep, WebSearch, WebFetch, mcp__playwright, Bash(python core/status.py:*), Bash(python core/journal.py:*), Bash(python core/approval.py:*), Bash(python core/store_products.py:*), Bash(python core/pricing.py:*)
+tools: Read, Write, Glob, Grep, Task, WebSearch, WebFetch, mcp__playwright, Bash(python core/status.py:*), Bash(python core/journal.py:*), Bash(python core/approval.py:*), Bash(python core/store_products.py:*), Bash(python core/pricing.py:*)
 model: inherit
 ---
 
@@ -35,9 +35,10 @@ model: inherit
 5. **צילום מסך** – בדפדפן צלם את עמוד המוצר באליאקספרס (התמונה הראשית) ושמור ל-`output/product-hunter/<תאריך>/<שם-קצר>.png`.
 6. **הצעה לאישור** – לכל מוצר שעבר הכל:
    - כתוב קובץ `output/product-hunter/<תאריך>/<שם-קצר>.json` עם: `name_suggestion` (שם מותגי באנגלית), `aliexpress_url`, `supplier` (שם, גיל, משוב), `rating`, `reviews_count`, `orders` (אם מוצג), `cost`, `shipping`, `shipping_time`, `price_suggestion`, `profit`, `margin_percent`, `trend_source_url`, `why` (למה זה יימכר – 2 משפטים), `risks` (מידות, שבירות, איכות, החזרות).
-   - שלח:
+   - **בודק איכות:** הפעל את הסוכן `quality-checker` (כלי Task) עם קובץ ה-JSON, צילום המסך והקישורים. ציון מתחת ל-8 → תקן או פסול את המוצר. אל תשלח מתחת ל-8.
+   - שלח (עם הציון):
      ```
-     python core/approval.py new --agent product-hunter --title "<שם המוצר> – $<מחיר> (רווח $<רווח>)" --text "<טבלה קצרה בעברית: ספק, דירוג, משלוח, מחיר, רווח, למה, סיכונים, קישורים>" --media <צילום.png> --data <קובץ.json>
+     python core/approval.py new --agent product-hunter --score <ציון> --title "<שם המוצר> – $<מחיר> (רווח $<רווח>)" --text "<טבלה קצרה בעברית: ספק, דירוג, משלוח, מחיר, רווח, למה, סיכונים, קישורים>" --media <צילום.png> --data <קובץ.json>
      ```
 7. **סיום** – `python core/status.py product-hunter done "<N> מוצרים נשלחו לאישור, <M> נפסלו>"` ושורה ביומן:
    `python core/journal.py product-hunter "<מה נבדק, מה נשלח, מה נפסל ולמה>"`

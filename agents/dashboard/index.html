@@ -92,6 +92,7 @@ function health(d) {
     ? `<span class="pill ${d.bot.age_min != null && d.bot.age_min < 10 ? "ok" : "bad"}">טלגרם: ${ago(d.bot.age_min)}</span>`
     : `<span class="pill warn">טלגרם לא מוגדר</span>`);
   p.push(`<span class="pill ${d.gemini ? "warn" : "ok"}">ג'מיני: ${d.gemini ? "תפוס – " + esc(names[d.gemini.owner] || d.gemini.owner) : "פנוי"}</span>`);
+  p.push(`<span class="pill ${d.browser_lock ? "warn" : "ok"}">דפדפן: ${d.browser_lock ? "תפוס – " + esc(names[d.browser_lock.owner] || d.browser_lock.owner) : "פנוי"}</span>`);
   const sites = (d.browser && d.browser.sites) || {};
   const bad = Object.entries(sites).filter(([, v]) => v.ok === false).map(([k]) => k);
   if (Object.keys(sites).length) p.push(`<span class="pill ${bad.length ? "bad" : "ok"}">התחברויות: ${bad.length ? "מנותק – " + esc(bad.join(", ")) : "תקין"}</span>`);
@@ -125,7 +126,7 @@ function agents(d) {
       <div class="card agent ${a.enabled ? esc(a.state) : "off"}">
         <div class="name"><span>${esc(a.name)}</span><span class="muted">${a.enabled ? esc(STATE_HE[a.state] || a.state) : "כבוי"}</span></div>
         <div>${esc(a.step)}</div>
-        <div class="muted">${esc(sched(a.schedule))}${a.uses_gemini ? " · ג'מיני" : ""} · עדכון ${ago(a.idle_min)}</div>
+        <div class="muted">${esc(sched(a.schedule))}${a.uses_gemini ? " · ג'מיני" : a.uses_browser ? " · דפדפן" : ""} · עדכון ${ago(a.idle_min)}</div>
         ${a.need ? `<div class="need">צריך ממך: ${esc(a.need)}</div>` : ""}
       </div>`).join("") + `</div>`).join("");
 }

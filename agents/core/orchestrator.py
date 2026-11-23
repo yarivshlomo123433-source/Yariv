@@ -2,7 +2,7 @@
 
 Each tick it: writes a heartbeat, cleans up crashed runs, and launches every
 agent that is due according to registry.json – never twice at once, never
-two Gemini agents together, never more than max_parallel at a time.
+two agents in Gemini or in the browser together, never more than max_parallel at a time.
 
     python core/orchestrator.py            # one tick (what Task Scheduler runs)
     python core/orchestrator.py --dry-run  # show what would start, start nothing
@@ -18,6 +18,7 @@ from datetime import datetime, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (LOGS_DIR, ROOT, STATE_DIR, iso, load_config, load_registry,  # noqa: E402
                     now, parse_iso, pid_alive, read_json, write_json)
+import approval  # noqa: E402
 import locks  # noqa: E402
 from runner import run_file  # noqa: E402
 from status import set_status  # noqa: E402
@@ -100,8 +101,10 @@ def tick(dry_run: bool = False) -> list[str]:
     hb["paused"] = False
 
     running = {a["id"] for a in agents if is_running(a["id"])}
-    gemini_busy = locks.holder("gemini") is not None or any(
-        a.get("uses_gemini") for a in agents if a["id"] in running)
+    busy = {n for n in ("gemini", "browser") if locks.holder(n)}
+    for a in agents:
+        if a["id"] in running:
+            busy.update(locks.resources(a))
     slots = int(cfg.get("max_parallel", 2)) - len(running)
 
     started = []
@@ -113,16 +116,17 @@ def tick(dry_run: bool = False) -> list[str]:
         reason = due_reason(agent, cfg, t)
         if not reason:
             continue
-        if agent.get("uses_gemini") and gemini_busy:
-            continue
+        if agent.get("when_approved") and not approval.open_work(agent["id"], agent["when_approved"]):
+            continue  # event agent with nothing approved waiting for it
+        if busy.intersection(locks.resources(agent)):
+            continue  # Gemini / browser in use – try again next tick
         if dry_run:
             started.append(f"{agent['id']} ({reason})")
         else:
             launch(agent["id"])
             started.append(agent["id"])
         slots -= 1
-        if agent.get("uses_gemini"):
-            gemini_busy = True
+        busy.update(locks.resources(agent))
 
     hb["last_started"] = started or hb.get("last_started", [])
     if not dry_run:

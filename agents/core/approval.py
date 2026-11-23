@@ -14,6 +14,7 @@ item that sits in approved/.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import sys
@@ -50,7 +51,8 @@ def buttons(item_id: str) -> list[list[dict]]:
 
 
 def create(agent: str, title: str, text: str, media: list[str] | None = None,
-           data_file: str | None = None, notify: bool = True) -> dict:
+           data_file: str | None = None, notify: bool = True, score: float | None = None,
+           ref: str | None = None) -> dict:
     item_id = f"{agent}-{uuid.uuid4().hex[:6]}"
     media_dir = APPROVALS_DIR / "media" / item_id
     stored = []
@@ -81,6 +83,9 @@ def create(agent: str, title: str, text: str, media: list[str] | None = None,
         "decided": None,
         "reason": None,
         "telegram_message_id": None,
+        "quality_score": score,
+        "ref": ref,          # id of the earlier approval this one continues
+        "consumed_by": {},   # agent-id -> time it finished acting on this approval
     }
     write_json(_path("pending", item_id), item)
     if notify:
@@ -94,7 +99,8 @@ def create(agent: str, title: str, text: str, media: list[str] | None = None,
 def send_to_telegram(item: dict) -> None:
     import telegram
     from common import ROOT as root
-    caption = f"🟡 לאישור – {item['agent_name']}\n{item['title']}\n\n{item['text']}\n\nמזהה: {item['id']}"
+    score = f"\nציון איכות: {item['quality_score']}/10" if item.get("quality_score") is not None else ""
+    caption = f"🟡 לאישור – {item['agent_name']}\n{item['title']}\n\n{item['text']}{score}\n\nמזהה: {item['id']}"
     media = [root / m for m in item.get("media", [])]
     msg = None
     if len(media) > 1:
@@ -129,6 +135,21 @@ def decide(item_id: str, approve: bool, reason: str | None = None, source: str =
     return item
 
 
+def open_work(consumer: str, sources: list[str]) -> list[dict]:
+    """Approved items from `sources` agents that `consumer` has not handled yet."""
+    return [i for i in list_items("approved")
+            if i.get("agent") in sources and consumer not in (i.get("consumed_by") or {})]
+
+
+def consume(item_id: str, consumer: str, result: str = "") -> bool:
+    bucket, item = find(item_id)
+    if bucket != "approved":
+        return False
+    item.setdefault("consumed_by", {})[consumer] = {"time": iso(), "result": result}
+    write_json(_path("approved", item_id), item)
+    return True
+
+
 def set_reason(item_id: str, reason: str) -> None:
     bucket, item = find(item_id)
     if not item:
@@ -147,6 +168,17 @@ def main() -> None:
     n.add_argument("--media", nargs="*", default=[])
     n.add_argument("--data")
     n.add_argument("--no-notify", action="store_true")
+    n.add_argument("--score", type=float, help="quality score 1-10 from the quality checker")
+    n.add_argument("--ref", help="id of the earlier approval this continues")
+    w = sub.add_parser("work", help="approved items waiting for an agent")
+    w.add_argument("--for", dest="consumer", required=True)
+    w.add_argument("--from", dest="sources", nargs="+", required=True)
+    c = sub.add_parser("consume", help="mark an approved item as handled")
+    c.add_argument("id")
+    c.add_argument("--by", required=True)
+    c.add_argument("--result", default="")
+    sh = sub.add_parser("show")
+    sh.add_argument("id")
     ls = sub.add_parser("list")
     ls.add_argument("bucket", nargs="?", default="pending", choices=BUCKETS)
     st = sub.add_parser("status")
@@ -154,11 +186,20 @@ def main() -> None:
     a = p.parse_args()
 
     if a.cmd == "new":
-        item = create(a.agent, a.title, a.text, a.media, a.data, notify=not a.no_notify)
+        item = create(a.agent, a.title, a.text, a.media, a.data, notify=not a.no_notify,
+                      score=a.score, ref=a.ref)
         print(f"OK pending {item['id']}")
     elif a.cmd == "list":
         for i in list_items(a.bucket):
             print(f"{i['id']}\t{i['agent_name']}\t{i['title']}\t{i.get('reason') or ''}")
+    elif a.cmd == "work":
+        items = open_work(a.consumer, a.sources)
+        print(json.dumps(items, ensure_ascii=False, indent=1) if items else "[]")
+    elif a.cmd == "consume":
+        print("OK" if consume(a.id, a.by, a.result) else "NOT APPROVED – nothing done")
+    elif a.cmd == "show":
+        bucket, item = find(a.id)
+        print(json.dumps({"bucket": bucket, **(item or {})}, ensure_ascii=False, indent=1))
     elif a.cmd == "status":
         bucket, item = find(a.id)
         print(bucket or "unknown", (item or {}).get("reason") or "")

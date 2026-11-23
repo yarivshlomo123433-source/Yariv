@@ -61,12 +61,14 @@ def find_problems(cfg: dict) -> list[tuple[str, str]]:
                 problems.append((f"{agent['id']}-silent-{updated}",
                                  f"🟠 {name} לא התקדם {int(idle)} דק'. שלב אחרון: {step}"))
 
-    g = locks.holder("gemini", max_age_min=10_000)
-    if g:
-        gage = minutes_since(g.get("since")) or 0
-        if gage > wd.get("gemini_max_hold_min", 90):
-            problems.append((f"gemini-held-{g.get('since')}",
-                             f"🟠 ג'מיני תפוס {int(gage)} דק' ע\"י {g.get('owner')}. שאר הסוכנים מחכים."))
+    for res in ("gemini", "browser"):
+        g = locks.holder(res, max_age_min=10_000)
+        if g:
+            gage = minutes_since(g.get("since")) or 0
+            if gage > wd.get("gemini_max_hold_min", 90):
+                label = locks.LOCK_LABELS.get(res, res)
+                problems.append((f"{res}-held-{g.get('since')}",
+                                 f"🟠 {label} תפוס {int(gage)} דק' ע\"י {g.get('owner')}. שאר הסוכנים מחכים."))
 
     browser = read_json(STATE_DIR / "browser.json", {}) or {}
     for site, info in (browser.get("sites") or {}).items():
