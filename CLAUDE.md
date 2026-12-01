@@ -1,6 +1,6 @@
 # Working with Yariv
 
-Yariv's skills are synced to his Claude account and load in every session. The `skills/` folder holds a backup copy of them (41 skills, saved 2026-11-27). If a skill differs between the account and this folder, the account version wins.
+Yariv's skills are synced to his Claude account and load in every session. The `skills/` folder holds a backup copy of them (51 skills, updated 2026-12-01). If a skill differs between the account and this folder, the account version wins.
 
 ## Always on (before every reply)
 1. `skills-first-always`: before any reply, edit or creation, open the relevant skills with the Skill tool and work by them.
