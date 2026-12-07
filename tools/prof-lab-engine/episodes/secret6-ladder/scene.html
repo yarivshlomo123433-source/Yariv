@@ -38,8 +38,17 @@ function rng(seed){let s=seed;return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 // ---------- sky
 const sky = new THREE.Mesh(new THREE.SphereGeometry(90,32,16), new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
- uniforms:{},vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 p;void main(){float h=normalize(p).y;vec3 top=vec3(.13,.42,.85),hor=vec3(.72,.86,.98);gl_FragColor=vec4(mix(hor,top,pow(clamp(h,0.,1.),.6)),1.);}`}));
+ uniforms:{uInv:{value:1}},vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float uInv;varying vec3 p;void main(){float h=normalize(p).y;vec3 top=vec3(.13,.42,.85),hor=vec3(.72,.86,.98);vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.6));
+ // composer path: OutputPass applies ACES (exposure 1.15) + sRGB, so feed the exact inverse to keep the original sky colour
+ vec3 L=pow(c,vec3(2.2));
+ mat3 Im=mat3(0.59719,0.07600,0.02840,0.35458,0.90834,0.13383,0.04823,0.01566,0.83777);
+ mat3 Om=mat3(1.60475,-0.10208,-0.00327,-0.53108,1.10813,-0.07276,-0.07367,-0.00605,1.07602);
+ vec3 r=max(inverse(Om)*L,vec3(0.));
+ vec3 A=1.-0.983729*r, B=0.0245786-0.432951*r, C=-0.000090537-0.238081*r;
+ vec3 v=(-B+sqrt(max(B*B-4.*A*C,vec3(0.))))/(2.*A);
+ vec3 x=inverse(Im)*v*0.6/1.15;
+ gl_FragColor=vec4(uInv>0.5?max(x,vec3(0.)):c,1.);}`}));
 S.add(sky);
 // clouds: soft sprites
 const cloudTex = canvasTex(256,256,(g,w,h)=>{const r=rng(7);for(let i=0;i<40;i++){const x=60+r()*136,y=100+r()*60,rr=30+r()*40;const gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}});
@@ -102,8 +111,8 @@ function drawDial(needleDeg, green){ // green 0..1 flood
  const ang=d=>-(180-d)*Math.PI/180; // angle measured from ground on the LEFT side (ladder leans right): needle points up-right
  // zones (ladder makes angle d with ground, pointing toward +x)
  const arc=(d0,d1,col,lw,rr=r)=>{g.beginPath();g.arc(0,0,rr,-d1*Math.PI/180,-d0*Math.PI/180);g.strokeStyle=col;g.lineWidth=lw;g.stroke()};
- arc(5,70,'rgba(214,58,46,.85)',70); arc(80,108,'rgba(214,58,46,.85)',70); arc(70,80,`rgba(46,170,80,${.85})`,70);
- if(green>0){g.beginPath();g.moveTo(0,0);g.arc(0,0,r-40,-80*Math.PI/180,-70*Math.PI/180);g.closePath();g.fillStyle=`rgba(46,170,80,${.55*green})`;g.fill();}
+ arc(5,70,'rgb(215,82,70)',70); arc(80,108,'rgb(215,82,70)',70); arc(70,80,'rgb(72,177,99)',70);
+ if(green>0){g.beginPath();g.moveTo(0,0);g.arc(0,0,r-40,-80*Math.PI/180,-70*Math.PI/180);g.closePath();g.fillStyle=`rgba(${Math.round(222-176*.55)},${Math.round(219-49*.55)},${Math.round(208-128*.55)},${green})`;g.fill();}
  if(DIAL_LABELS) for(let d=5;d<=105;d+=5){const a=-d*Math.PI/180,l=d%15==0?70:36;g.beginPath();g.moveTo(Math.cos(a)*(r+45),Math.sin(a)*(r+45));g.lineTo(Math.cos(a)*(r+45+l),Math.sin(a)*(r+45+l));g.strokeStyle='#2b2b2b';g.lineWidth=d%15==0?12:6;g.stroke();}
  g.fillStyle='#2b2b2b';g.font='900 86px Sten';g.textAlign='center';g.textBaseline='middle';
  if(DIAL_LABELS) for(const d of [30,45,60,75,90]){const a=-(d+(d===75?11:5))*Math.PI/180;const x=Math.cos(a)*(r+190),y=Math.sin(a)*(r+190);g.fillText(String(d),x,y);const tw=g.measureText(String(d)).width;g.beginPath();g.arc(x+tw/2+14,y-26,11,0,7);g.lineWidth=7;g.strokeStyle='#2b2b2b';g.stroke();}
@@ -239,7 +248,7 @@ const labelTex=canvasTex(256,640,(g,w,h)=>{g.fillStyle='#f7f3e6';g.fillRect(0,0,
  g.fillStyle='#111';g.font='900 30px Sten';g.fillText('TOES TO FEET',w/2,568);g.fillText('ARMS OUT = RUNG',w/2,604);});
 const label=new THREE.Mesh(new THREE.PlaneGeometry(0.085,0.21),new THREE.MeshStandardMaterial({map:labelTex,roughness:.6}));label.position.set(0,1.3,LWID/2+0.0235);ladder.add(label);
 // red X stamp for the step ladder
-const xMark = new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6), new THREE.MeshStandardMaterial({transparent:true,roughness:.9,map:canvasTex(512,512,(g,w,h)=>{g.strokeStyle='rgba(214,58,46,.92)';g.lineWidth=60;g.lineCap='round';g.beginPath();g.moveTo(80,80);g.lineTo(432,432);g.moveTo(432,80);g.lineTo(80,432);g.stroke()}),polygonOffset:true,polygonOffsetFactor:-6}));
+const xMark = new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6), new THREE.MeshStandardMaterial({transparent:true,roughness:.9,map:canvasTex(512,512,(g,w,h)=>{g.strokeStyle='rgb(214,64,59)';g.lineWidth=60;g.lineCap='round';g.beginPath();g.moveTo(80,80);g.lineTo(432,432);g.moveTo(432,80);g.lineTo(80,432);g.stroke()}),polygonOffset:true,polygonOffsetFactor:-6}));
 xMark.position.set(-1.9,1.2,-0.29); S.add(xMark);
 // ---------- dust puffs at the feet
 const dustTex=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(220,205,180,.7)');gr.addColorStop(1,'rgba(220,205,180,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
@@ -334,7 +343,7 @@ window.renderAt=(t)=>{
  let fd; if(si>=3&&si<=5){ladder.updateMatrixWorld(true); fd=label.getWorldPosition(new THREE.Vector3()).distanceTo(cam.position);} else fd=Math.max(0.5,(cam.position.z+0.3)/Math.max(0.05,-dir.z));
  const close=(si>=3&&si<=5)||(si===1&&u>0.55);
  bokeh.uniforms.focus.value=fd; bokeh.uniforms.aperture.value=(window.DOF.ap||1)*(close?0.006:0.0018); bokeh.uniforms.maxblur.value=close?0.008:0.005;
- if(window.DOF.on) composer.render(); else R.render(S,cam);
+ bokeh.enabled=!window.DOF.nob; sky.material.uniforms.uInv.value=window.DOF.on?1:0; if(window.DOF.on) composer.render(); else R.render(S,cam);
 };
 window.probe=()=>{const out={};for(const k in capMeshes){const m=capMeshes[k].m;if(!m.visible)continue;const g=m.geometry;g.computeBoundingBox();const b=g.boundingBox;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y]){const v=new THREE.Vector3(x,y,0).applyMatrix4(m.matrixWorld).project(cam);const px=(v.x+1)/2*1080,py=(1-v.y)/2*1920;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}out[k]=[x0|0,y0|0,x1|0,y1|0]}return out};
 window.footScreen=()=>{const v=new THREE.Vector3(ladder.position.x,0.05,LZ+0.26).project(cam);const w=new THREE.Vector3(XW,L*Math.sin(Math.PI/2+ladder.rotation.z),LZ).project(cam);return [((v.x+1)/2*1080)|0,((1-v.y)/2*1920)|0,((w.x+1)/2*1080)|0,((1-w.y)/2*1920)|0]};
