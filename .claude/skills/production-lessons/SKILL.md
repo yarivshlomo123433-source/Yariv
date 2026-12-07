@@ -15,3 +15,12 @@ Approved by Yariv in chat. Reply to him in Hebrew. The engine lives in `tools/pr
 | 4 | Instagram reels download in the cloud: `yt-dlp -o reel.mp4 <url>`, frames with `ffmpeg -vf fps=1`, transcript with faster-whisper from a 16 kHz mono WAV. Watch and transcribe before any verdict, never from the caption alone. YouTube is still blocked from the cloud, so ask Yariv for the file. | It worked on Dec 7 2026, which corrects the older note that Instagram is blocked. |
 
 Also from Secret #6: frame 0 hook words are pinned to the camera at about 1/3 of the frame height inside the safe zone, the subject is already moving at t = 0, and dial or chart numbers are hidden under the hook.
+
+## Lessons from the dakbuilds Blender reel (Dec 7 2026, approved by Yariv)
+Full report: `research/2026-12-reel-dakbuilds-blender-skills.md`.
+
+| # | rule | why |
+|---|---|---|
+| 5 | **Blender QA gate**: after every bpy scene build and before any render, run our own check. Write it ourselves; never install their package. It finds: z-fighting (BVHTree overlap of coplanar faces within 1 mm), floating islands, inside-out or inconsistent normals, and unapplied scale. Add our own rules: no people or hands in frame, Shorts safe zone, no emissive/glow materials. Fix every error before rendering. | Method from EL4CTEO/blender-skills `blender-asset-qa` (MIT, reviewed via the API: no network, no install scripts). Flicker from overlapping faces shows up in the render. |
+| 6 | **Proof device for the bank**: a printed receipt that feeds out of a printer line by line, with rolling numbers, one real verified source per line (e.g. CPSC ✓) and a VERIFIED stamp landing at the end. Max 2 s. For a future episode, never copied as-is. | The reel's "PROMPTS 1 / HOURS 0 / 0:00" receipt, made stronger and tied to our VERIFIED brand. |
+| 7 | **Reel review**: frame every 1-1.5 s until the reel loops back to frame 0 (seek the <video> with JS in the built-in browser), then check the GitHub repo AND the npm package (scripts, publisher) AND the code it runs. State what is already covered before what is new. No audio in the built-in browser: say so, and use the cloud path in rule 4 when the words matter. | The gatekeeper failed the first report on all of these. |
