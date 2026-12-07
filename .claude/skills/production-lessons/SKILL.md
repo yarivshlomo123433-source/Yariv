@@ -32,3 +32,11 @@ Full report: `research/2026-12-reel-skillwars-nomad.md`.
 |---|---|---|
 | 7b | **Reel review, paid ads**: a reel that looks like a recommendation may be a paid ad (a #<Tool>Creator tag, the tool that made the animation shown at the end) with a "Comment WORD" DM funnel. Check for this and say it before any analysis | the NOMAD reel looked like a tip and was a Higgsfield MAGI-2 ad |
 | 8 | **Limit beat, phrasing**: in the existing Limit beat (fix-in-15-episode), state the limit as the viewer's own question ("ANY CATCH?") and then answer it, instead of a flat statement. Note on an existing beat, not a new beat | the viewer asks it anyway; the answer holds them to the end |
+
+## Lessons from the pedrambuilds Qwen 4 reel (Dec 7 2026, approved by Yariv)
+Full report: `research/2026-12-reel-pedrambuilds-qwen4.md`.
+
+| # | rule | why |
+|---|---|---|
+| 9 | **Local-model reels (Ollama + Claude Code)**: compare the model file size (qwen4 q4 = 37 GB) with the PC's RAM and GPU (RTX 4050, 6 GB VRAM). Never change ANTHROPIC_BASE_URL of the working Claude Code. Only the official model, never community uploads. The service stays on 127.0.0.1; port 11434 is never opened to the network. Check CVEs (Bleeding Llama CVE-2026-7482, the Windows updater CVE-2026-42248/42249). Get an independent score from Artificial Analysis | the reel said "runs on your computer, killed Claude Pro"; reality: 37 GB, AA score 25, known CVEs |
+| 10 | **Voxel rebuild (bank)**: one InstancedMesh cube set breaks apart and rebuilds into the next object at every cut, with target points sampled from each object's surface (MeshSurfaceSampler). Ours: a click on each landing (sound on the object only), cubes come out of a real object in the scene, motion blur in flight, our world's light. Bank only; never two episodes in a row (like glyph silhouette) | the only new detail in the reel; carrier ideas are still invented fresh per video |
