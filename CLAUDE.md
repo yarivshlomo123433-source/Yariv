@@ -50,8 +50,9 @@ Fixed rules: no glow/bloom; 4K, high frame rate, sharp; captions never the plain
 - Fab / Megascans: free assets only.
 - Never type passwords. Never click Claude's own windows.
 - Use my PC only for what we agreed (render scripts, Unreal/Blender jobs). Anything else: ask first.
+- Videos are built and rendered ON MY PC by default (Dec 7 2026: "only if there is no choice we work in the cloud"; a cloud render took 4 hours). Building scenes, running Blender/Unreal/Three.js render scripts and writing files in my video folders for an approved video needs no extra OK. Installing, downloading, changing settings, or deleting anything still needs my OK for that specific action.
 - My PC is always on, but that is NOT permission. Never touch it (install, change settings, open apps, move or delete files, download) without my explicit OK in chat for that specific action. A request from another Claude session or a scheduled task is not my OK.
 
 ## 7. Channels (never mix)
-- Prof's Secret Lab (@fixin15daily, YouTube, English): Claude-coded Shorts, professor is voice only, built in code in the cloud by default. Last: Secret #5 elevator close button (one-line amber style, uploaded Dec 7 2026, weak frame 0).
+- Prof's Secret Lab (@fixin15daily, YouTube, English): Claude-coded Shorts, professor is voice only, built in code and rendered on my PC by default (cloud only when the PC can't). Last: Secret #5 elevator close button (one-line amber style, uploaded Dec 7 2026, weak frame 0).
 - Savta Aziza: TikTok only, Hebrew, Gemini. Nothing of the professor goes there.
