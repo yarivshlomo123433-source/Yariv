@@ -42,7 +42,7 @@ def mute(f): return _mute(round(f,1))
 t=0.0; step=beat/4; k=0
 while t<DUR:
     s=k%16; bar=k//16
-    drop = lock-0.05<=t<lock+beat*4   # music stops on the 75 lock for one bar
+    drop = False   # music stops on the 75 lock for one bar
     if not drop:
         if s in (0,8) or s==10: put(mus,t,kick(),0.9)
         if s in (4,12): put(mus,t,clap(),0.8)

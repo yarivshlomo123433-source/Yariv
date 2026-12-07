@@ -19,7 +19,7 @@ R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
 R.outputColorSpace = THREE.SRGBColorSpace;
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(R.domElement);
-const S = new THREE.Scene();
+const S = new THREE.Scene(); window.__S=S;
 const cam = new THREE.PerspectiveCamera(42, W/H, 0.05, 200);
 // ---------- depth of field: scene blurred by depth, pinned captions (layer 1) drawn sharp on top
 const composer = new EffectComposer(R, new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4}));
@@ -172,8 +172,8 @@ const capMeshes={};
 function stencilCaption(key, lines, wx, wy, wsize){ // lines: [{words:[...], size, color}] ; returns updater(progressPerWord[])
  const cw=2048, ch=1024, c=document.createElement('canvas'); c.width=cw; c.height=ch; const g=c.getContext('2d');
  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
- const m=new THREE.Mesh(new THREE.PlaneGeometry(wsize, wsize/2), new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-4}));
- m.position.set(wx,wy,-0.293); m.receiveShadow=true; S.add(m);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(wsize, wsize/2), new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-4,depthWrite:false}));
+ m.position.set(wx,wy,-0.293); m.receiveShadow=false; m.renderOrder=10; S.add(m);
  // layout
  const items=[]; let y=0; const r=rng(key.length*97+3);
  g.font='900 100px Sten'; for(const l of lines){let ww=l.words.join(' '); g.font=`900 ${l.size}px Sten`; const lw=g.measureText(ww).width*1.05; if(lw>cw*0.95) l.size=Math.floor(l.size*cw*0.95/lw);} let total=lines.reduce((a,l)=>a+l.size*1.02,0); if(total>ch*0.96){const f=ch*0.96/total; lines.forEach(l=>l.size=Math.floor(l.size*f)); total*=f;} y=(ch-total)/2;
@@ -192,7 +192,7 @@ function stencilCaption(key, lines, wx, wy, wsize){ // lines: [{words:[...], siz
    g.globalAlpha=a*0.5; for(const [u,v,s] of specks[i]){const x=it.x-20+u*(it.wd+40), yy=it.y-it.size*0.9+v*it.size*1.1; g.fillRect(x,yy,1+s*3,1+s*3)}
    g.globalAlpha=1; });
   tex.needsUpdate=true; }
- capMeshes[key]={m,items,draw}; m.visible=false; return capMeshes[key];
+ capMeshes[key]={m,items,draw,c}; m.visible=false; return capMeshes[key];
 }
 const INK='#1f2a44', HERO='#f2b705', RED='#d63a2e', GRN='#2aa84f';
 // word-level timing helpers
@@ -321,15 +321,15 @@ window.renderAt=(t)=>{
  for(const c of caps){ const on = (t>=cut[c.line]) && (c.line===7 ? true : t< (c.line<7?cut[c.line+1]:DUR)); c.obj.m.visible=on;
    if(on){ const prog=c.times.map(wt=> c.line===0 ? 1 : (t-(wt-0.05))/0.14 ); c.obj.draw(prog);} }
  // move caption card for shot 7 (step ladder) and 8 so they stay framed
- for(const k in CP){const [x,y,sc,z]=CP[k]; capMeshes[k].m.position.set(x,y,z===undefined?-0.293:z); capMeshes[k].m.scale.setScalar(sc);} const pin=(key)=>{const m=capMeshes[key].m; const off=new THREE.Vector3(-0.011,0.088,-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(0.051);};
+ for(const k in CP){const [x,y,sc,z]=CP[k]; capMeshes[k].m.position.set(x,y,z===undefined?-0.287:z); capMeshes[k].m.scale.setScalar(sc);} const pin=(key)=>{const m=capMeshes[key].m; const off=new THREE.Vector3(-0.011,0.088,-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(0.051);};
  if(si===1&&u>0.55) pin('c1'); else capMeshes.c1.m.quaternion.identity();
  if(si===2&&u>0.45) pin('c2'); else capMeshes.c2.m.quaternion.identity();
  if(si===3){const m=capMeshes.c3.m; const off=new THREE.Vector3(-0.011,0.088,-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(0.051);} else capMeshes.c3.m.quaternion.identity();
- window.C0P=window.C0P||[-0.012,0.081,0.082]; if(si===0||(si===7&&kEnd>0.5)){const m=capMeshes.c0.m; const P=window.C0P; const off=new THREE.Vector3(P[0],P[1],-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(P[2]); m.material.depthTest=false; m.renderOrder=20;} else capMeshes.c0.m.quaternion.identity();
+ window.C0P=window.C0P||[-0.012,0.081,0.082]; if(si===0||(si===7&&kEnd>0.5)){const m=capMeshes.c0.m; const P=window.C0P; const drop=si===0?(1-ss(0,0.3,t)):ss(DUR-0.3,DUR,t); const off=new THREE.Vector3(P[0],P[1]-0.022*drop,-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(P[2]); m.material.depthTest=false; m.renderOrder=20;} else capMeshes.c0.m.quaternion.identity();
  if(si===7&&kEnd>0){ capMeshes.c7.draw(capMeshes.c7.items.map(()=>1-ss(0.25,0.6,kEnd))); const c0=capMeshes.c0; c0.m.visible=kEnd>0.5; if(c0.m.visible) c0.draw(c0.items.map(()=>ss(0.5,0.85,kEnd))); }
  src.m.visible=si===1; if(si===1) src.draw(src.items.map(()=>1)); src2.m.visible=(si===2&&u<=0.45)||si===3; if(src2.m.visible) src2.draw(src2.items.map(()=>1));
  // wipe transition: rung sweeps past the lens around each cut (except 0)
- wipe.visible=false; for(let i=1;i<cut.length;i++){const d=t-cut[i]; if(d>-0.09&&d<0.09){wipe.visible=true; wipe.scale.set(1.8,1,1.8); wipe.position.set(0, lerp(-0.4,0.4,(d+0.09)/0.18), -0.3);} }
+ wipe.visible=false; const WC=[...cut.slice(1), cut[1]+0.55*(cut[2]-cut[1]), cut[2]+0.45*(cut[3]-cut[2])]; for(let i=0;i<WC.length;i++){const d=t-WC[i]; if(false&&d>-0.09&&d<0.09){wipe.visible=true; wipe.scale.set(1.8,1,1.8); wipe.position.set(0, lerp(-0.4,0.4,(d+0.09)/0.18), -0.3);} }
  // living world
  for(const [m,p,ph] of trees){m.position.x=p.x+Math.sin(t*0.9+ph)*0.12; m.position.y=p.y+Math.cos(t*0.7+ph)*0.05}
  clouds.forEach((c,i)=>c.position.x=-20+i*10+t*0.25);
@@ -340,10 +340,10 @@ window.renderAt=(t)=>{
  S.traverse(o=>{if(o.isLight)o.layers.enableAll();});
  dial.visible=!(si===2&&u>0.45);
  const dir=new THREE.Vector3(); cam.getWorldDirection(dir);
- let fd; if(si>=3&&si<=5){ladder.updateMatrixWorld(true); fd=label.getWorldPosition(new THREE.Vector3()).distanceTo(cam.position);} else fd=Math.max(0.5,(cam.position.z+0.3)/Math.max(0.05,-dir.z));
- const close=(si>=3&&si<=5)||(si===1&&u>0.55);
+ let fd; if(si===3){ladder.updateMatrixWorld(true); fd=label.getWorldPosition(new THREE.Vector3()).distanceTo(cam.position);} else fd=Math.max(0.5,(cam.position.z+0.3)/Math.max(0.05,-dir.z));
+ const close=(si===3)||(si===1&&u>0.55);
  bokeh.uniforms.focus.value=fd; bokeh.uniforms.aperture.value=(window.DOF.ap||1)*(close?0.006:0.0018); bokeh.uniforms.maxblur.value=close?0.008:0.005;
- bokeh.enabled=!window.DOF.nob; sky.material.uniforms.uInv.value=window.DOF.on?1:0; if(window.DOF.on) composer.render(); else R.render(S,cam);
+ if(window.HH)window.HH(); bokeh.enabled=!window.DOF.nob; sky.material.uniforms.uInv.value=window.DOF.on?1:0; if(window.DOF.on) composer.render(); else R.render(S,cam);
 };
 window.probe=()=>{const out={};for(const k in capMeshes){const m=capMeshes[k].m;if(!m.visible)continue;const g=m.geometry;g.computeBoundingBox();const b=g.boundingBox;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y]){const v=new THREE.Vector3(x,y,0).applyMatrix4(m.matrixWorld).project(cam);const px=(v.x+1)/2*1080,py=(1-v.y)/2*1920;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}out[k]=[x0|0,y0|0,x1|0,y1|0]}return out};
 window.footScreen=()=>{const v=new THREE.Vector3(ladder.position.x,0.05,LZ+0.26).project(cam);const w=new THREE.Vector3(XW,L*Math.sin(Math.PI/2+ladder.rotation.z),LZ).project(cam);return [((v.x+1)/2*1080)|0,((1-v.y)/2*1920)|0,((w.x+1)/2*1080)|0,((1-w.y)/2*1920)|0]};

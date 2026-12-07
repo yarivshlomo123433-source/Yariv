@@ -1,5 +1,5 @@
 const { chromium } = require('playwright'); const fs=require('fs');
-(async()=>{const [k,n]=[+process.argv[2],+process.argv[3]]; const W=2160,H=3840,FPS=60;
+(async()=>{const [k,n]=[+process.argv[2],+process.argv[3]]; const W=+(process.env.RW||2160),H=+(process.env.RH||3840),FPS=60;
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await b.newPage({viewport:{width:540,height:960}});await p.goto(`http://localhost:8765/scene.html?w=${W}&h=${H}`);await p.waitForFunction('window.READY');
 const DUR=await p.evaluate('window.DUR'); const N=Math.round(DUR*FPS);
