@@ -24,3 +24,11 @@ Full report: `research/2026-12-reel-dakbuilds-blender-skills.md`.
 | 5 | **Blender QA gate**: after every bpy scene build and before any render, run our own check. Write it ourselves; never install their package. It finds: z-fighting (BVHTree overlap of coplanar faces within 1 mm), floating islands, inside-out or inconsistent normals, and unapplied scale. Add our own rules: no people or hands in frame, Shorts safe zone, no emissive/glow materials. Fix every error before rendering. | Method from EL4CTEO/blender-skills `blender-asset-qa` (MIT, reviewed via the API: no network, no install scripts). Flicker from overlapping faces shows up in the render. |
 | 6 | **Proof device for the bank**: a printed receipt that feeds out of a printer line by line, with rolling numbers, one real verified source per line (e.g. CPSC ✓) and a VERIFIED stamp landing at the end. Max 2 s. For a future episode, never copied as-is. | The reel's "PROMPTS 1 / HOURS 0 / 0:00" receipt, made stronger and tied to our VERIFIED brand. |
 | 7 | **Reel review**: frame every 1-1.5 s until the reel loops back to frame 0 (seek the <video> with JS in the built-in browser), then check the GitHub repo AND the npm package (scripts, publisher) AND the code it runs. State what is already covered before what is new. No audio in the built-in browser: say so, and use the cloud path in rule 4 when the words matter. | The gatekeeper failed the first report on all of these. |
+
+## Lessons from the skillwars NOMAD reel (Dec 7 2026, approved by Yariv)
+Full report: `research/2026-12-reel-skillwars-nomad.md`.
+
+| # | rule | why |
+|---|---|---|
+| 7b | **Reel review, paid ads**: a reel that looks like a recommendation may be a paid ad (a #<Tool>Creator tag, the tool that made the animation shown at the end) with a "Comment WORD" DM funnel. Check for this and say it before any analysis | the NOMAD reel looked like a tip and was a Higgsfield MAGI-2 ad |
+| 8 | **Limit beat, phrasing**: in the existing Limit beat (fix-in-15-episode), state the limit as the viewer's own question ("ANY CATCH?") and then answer it, instead of a flat statement. Note on an existing beat, not a new beat | the viewer asks it anyway; the answer holds them to the end |
