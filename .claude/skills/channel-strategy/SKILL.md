@@ -1,6 +1,6 @@
 ---
 name: channel-strategy
-description: Prof's Secret Lab positioning and growth rules (Dec 2026 research). Use when picking a topic, reviewing why a Short under-performed, or planning Blender/Unreal/code render work..
+description: Prof's Secret Lab positioning and growth rules (Dec 2026 research). Use when picking a topic, reviewing why a Short under-performed, or planning Blender/Unreal/code render work.
 ---
 
 # Prof's Secret Lab: channel strategy (research of Dec 7 2026)
@@ -31,3 +31,8 @@ Frame 0, loop, captions and variety rules live in `yariv-video-director` and CLA
 - Blender: `blender -b file.blend -P script.py -a -- --cycles-device OPTIX`. EEVEE for speed. Geometry Nodes for "mechanism" reveals. 6 GB VRAM limit.
 - Unreal 5: Cine Camera Actor (tracking focus); MRQ / Movie Render Graph via Python as a project startup script. Lumen by default; Path Tracer is slow on 6 GB.
 - Touching the PC (checking or installing Blender/Unreal) needs Yariv's explicit OK each time.
+
+## Yariv's PC (checked Dec 7 2026, with his OK)
+- Blender 5.2.3: `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`
+- Unreal Engine 5.8: `C:\Users\yariv\Epic Games\UE_5.8` (editor: `Engine\Binaries\Win64\UnrealEditor.exe`)
+- GPU: RTX 4050 Laptop, 6 GB. Running a render job on the PC still needs his OK for that job.
