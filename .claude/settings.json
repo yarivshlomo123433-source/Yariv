@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git clone:*)",
+      "Bash(gh repo clone:*)",
+      "mcp__vidIQ__vidiq_video_upload",
+      "mcp__vidIQ__vidiq_social_post_publish",
+      "mcp__vidIQ__vidiq_instagram_publish_reel",
+      "mcp__vidIQ__vidiq_generate_video",
+      "mcp__vidIQ__vidiq_image_generate",
+      "mcp__Higgsfield__generate_video",
+      "mcp__Higgsfield__generate_image",
+      "mcp__Higgsfield__generate_audio",
+      "mcp__Higgsfield__gpu_rent",
+      "mcp__ElevenLabs__creative_generate_video",
+      "mcp__ElevenLabs__creative_generate_image",
+      "mcp__ElevenLabs__creative_generate_speech"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo GATE REMINDER: first line of the reply must be the Hebrew gate line from CLAUDE.md section 1. Classify the message type A-F. Any deliverable goes through the gatekeeper agent before it is sent. A learning reel is never the next video topic. Hebrew, short, tables, angels."
+          }
+        ]
+      }
+    ]
+  }
+}
