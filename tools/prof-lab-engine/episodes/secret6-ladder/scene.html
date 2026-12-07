@@ -1,0 +1,342 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+@font-face{font-family:Sten;src:url(stencil.ttf);font-weight:100 900}</style></head><body>
+<script type="importmap">{"imports":{"three":"./three.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from './node_modules/three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './node_modules/three/examples/jsm/postprocessing/RenderPass.js';
+import { BokehPass } from './node_modules/three/examples/jsm/postprocessing/BokehPass.js';
+import { OutputPass } from './node_modules/three/examples/jsm/postprocessing/OutputPass.js';
+import { Pass } from './node_modules/three/examples/jsm/postprocessing/Pass.js';
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w')||1080), H = +(P.get('h')||1920);
+const T = await (await fetch('timing.json')).json();
+await document.fonts.load('900 100px Sten');
+const R = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+R.setPixelRatio(1); R.setSize(W,H);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
+R.outputColorSpace = THREE.SRGBColorSpace;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(R.domElement);
+const S = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(42, W/H, 0.05, 200);
+// ---------- depth of field: scene blurred by depth, pinned captions (layer 1) drawn sharp on top
+const composer = new EffectComposer(R, new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:4}));
+composer.setPixelRatio(1); composer.setSize(W,H);
+composer.addPass(new RenderPass(S,cam));
+const bokeh = new BokehPass(S,cam,{focus:6,aperture:0.002,maxblur:0.006}); composer.addPass(bokeh);
+class OverlayPass extends Pass{constructor(){super();this.needsSwap=false}
+ render(r,wb,rb){const ac=r.autoClear;r.autoClear=false;r.setRenderTarget(rb);r.clearDepth();r.shadowMap.autoUpdate=false;cam.layers.set(1);r.render(S,cam);cam.layers.set(0);r.shadowMap.autoUpdate=true;r.autoClear=ac;}}
+composer.addPass(new OverlayPass()); composer.addPass(new OutputPass());
+window.DOF={on:true};
+// ---------- helpers
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*x*(x*(x*6-15)+10)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+function rng(seed){let s=seed;return()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,(s>>>0)/4294967296))}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+// ---------- sky
+const sky = new THREE.Mesh(new THREE.SphereGeometry(90,32,16), new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+ uniforms:{},vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 p;void main(){float h=normalize(p).y;vec3 top=vec3(.13,.42,.85),hor=vec3(.72,.86,.98);gl_FragColor=vec4(mix(hor,top,pow(clamp(h,0.,1.),.6)),1.);}`}));
+S.add(sky);
+// clouds: soft sprites
+const cloudTex = canvasTex(256,256,(g,w,h)=>{const r=rng(7);for(let i=0;i<40;i++){const x=60+r()*136,y=100+r()*60,rr=30+r()*40;const gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}});
+const clouds=[];for(let i=0;i<5;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,depthWrite:false,transparent:true,opacity:.9}));m.scale.set(14,7,1);m.position.set(-20+i*10,16+(i%2)*4,-40);S.add(m);clouds.push(m)}
+// ---------- light
+S.add(new THREE.HemisphereLight(0xd8ecff, 0x6f8f45, 1.5));
+const sun = new THREE.DirectionalLight(0xfff0d2, 3.6); sun.position.set(-8,8,6); sun.target.position.set(0.5,1.5,0);
+sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); const sc=sun.shadow.camera; sc.left=-6;sc.right=6;sc.top=7;sc.bottom=-3;sc.near=1;sc.far=30; sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.02; sun.shadow.radius=4;
+S.add(sun,sun.target);
+// ---------- ground + grass
+const grassTex = canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#4f8a2c';g.fillRect(0,0,w,h);const r=rng(3);for(let i=0;i<60000;i++){const x=r()*w,y=r()*h;g.fillStyle=`hsl(${85+r()*30},${45+r()*25}%,${25+r()*25}%)`;g.fillRect(x,y,1.5,3+r()*4)}});
+grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping; grassTex.repeat.set(10,10);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.MeshStandardMaterial({map:grassTex,roughness:1}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; S.add(ground);
+// paving strip along the wall where the ladder stands
+const pave = new THREE.Mesh(new THREE.BoxGeometry(7,0.04,2.2), new THREE.MeshStandardMaterial({color:0xd9cbb2,roughness:.9}));
+pave.position.set(-1.6,0.02,0.6); pave.receiveShadow=true; S.add(pave);
+// instanced grass blades
+const blade = new THREE.PlaneGeometry(0.03,0.22,1,3); blade.translate(0,0.11,0);
+const gmat = new THREE.MeshStandardMaterial({color:0x6aa83a,side:THREE.DoubleSide,roughness:.8});
+gmat.onBeforeCompile=sh=>{sh.uniforms.uT={value:0};gmat.userData.sh=sh;
+ sh.vertexShader='uniform float uT;\nvarying float vH;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ float k=position.y/0.22; vH=k; vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.);
+ transformed.x+=k*k*0.05*sin(uT*2.2+wp.x*1.7+wp.z*1.3);`);
+ sh.fragmentShader='varying float vH;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=mix(.45,1.25,vH);');};
+const N=26000, grass=new THREE.InstancedMesh(blade,gmat,N); const gr=rng(11), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
+for(let i=0;i<N;i++){let x=-7+gr()*12, z=-0.5+gr()*6.2; if(z<1.75&&x>-5.1&&x<1.9) z=1.75+gr()*4; e.set((gr()-.5)*.4,gr()*6.3,(gr()-.5)*.4);q.setFromEuler(e);const s=.5+gr()*.5;m4.compose(new THREE.Vector3(x,0,z),q,new THREE.Vector3(s,s*(.8+gr()*.6),s));grass.setMatrixAt(i,m4)}
+grass.receiveShadow=true; S.add(grass);
+// ---------- walls
+const stucco = canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#fbf6ec';g.fillRect(0,0,w,h);const r=rng(5);for(let i=0;i<90000;i++){g.fillStyle=`rgba(${r()<.5?120:255},${r()<.5?100:250},80,${r()*.06})`;g.fillRect(r()*w,r()*h,2,2)}});
+stucco.wrapS=stucco.wrapT=THREE.RepeatWrapping; stucco.repeat.set(4,2);
+const wallMat = new THREE.MeshStandardMaterial({map:stucco,bumpMap:stucco,bumpScale:2.5,roughness:.95});
+const XW=1.2; // face of the right wall (ladder rests on it)
+const back = new THREE.Mesh(new THREE.BoxGeometry(9,4.4,0.3), wallMat); back.position.set(-2.8+0.15,2.2,-0.45); back.receiveShadow=true; back.castShadow=true; S.add(back);
+const right = new THREE.Mesh(new THREE.BoxGeometry(1.6,4.4,5), new THREE.MeshStandardMaterial({color:0xe9dcc4,roughness:.9,map:stucco}));
+right.position.set(XW+0.8,2.2,1.9); right.receiveShadow=true; right.castShadow=true; S.add(right);
+// roof edge + gutter for life
+const eave = new THREE.Mesh(new THREE.BoxGeometry(9.4,0.25,0.7), new THREE.MeshStandardMaterial({color:0xc0704a,roughness:.7})); eave.position.set(-2.6,4.5,-0.15); const roof=new THREE.Mesh(new THREE.BoxGeometry(9.6,0.12,2.6),new THREE.MeshStandardMaterial({color:0xb4583a,roughness:.8})); roof.position.set(-2.6,5.05,-1.1); roof.rotation.x=0.45; roof.castShadow=true; S.add(roof);  eave.castShadow=true; S.add(eave);
+// window on back wall far left
+const win = new THREE.Mesh(new THREE.BoxGeometry(1.1,1.4,0.05), new THREE.MeshStandardMaterial({color:0x9cc7e8,roughness:.1,metalness:.3})); win.position.set(-4.4,2.7,-0.28); S.add(win);
+// off-screen trees casting moving shadows on the wall
+const trees=[];{const tm=new THREE.MeshStandardMaterial({color:0x2f5d22,roughness:1});const r=rng(21);for(let i=0;i<0;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.12+r()*.16,0),tm);b.position.set(-8.2+r()*2.2,6.2+r()*1.6,5.2+r()*1.6);b.castShadow=true;S.add(b);trees.push([b,b.position.clone(),r()*6])}}
+{const bm=new THREE.MeshStandardMaterial({color:0x3f7d2a,roughness:.9});const r=rng(33);for(let i=0;i<22;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.22+r()*.22,1),bm);b.position.set(-4.4+r()*1.4,.2+r()*.5,-0.05+r()*.5);b.castShadow=true;b.receiveShadow=true;S.add(b)}
+ const pot=new THREE.Mesh(new THREE.CylinderGeometry(.22,.16,.4,20),new THREE.MeshStandardMaterial({color:0xc8643c,roughness:.8}));pot.position.set(-2.6,.2,0.2);pot.castShadow=true;S.add(pot);
+ for(let i=0;i<9;i++){const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.12+r()*.08,0),bm);l.position.set(-2.6+(r()-.5)*.35,.5+r()*.35,0.2+(r()-.5)*.3);l.castShadow=true;S.add(l)}}
+// ---------- painted dial on the back wall (canvas texture decal)
+const L=4.2, A75=75*Math.PI/180;
+const footAt=(th)=>XW-L*Math.cos(th);
+const O = new THREE.Vector2(footAt(A75),0.05); // dial centre (ground, at the 75 deg foot)
+const DR=1.55; // dial radius m
+const dialCan=document.createElement('canvas');dialCan.width=2048;dialCan.height=2048;const dg=dialCan.getContext('2d');
+const dialTex=new THREE.CanvasTexture(dialCan);dialTex.colorSpace=THREE.SRGBColorSpace;dialTex.anisotropy=8;
+const DS=2.15; // decal size m (square, centred at O, top half used)
+const dial = new THREE.Mesh(new THREE.PlaneGeometry(DS*2,DS*2), new THREE.MeshStandardMaterial({map:dialTex,transparent:true,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2}));
+dial.position.set(O.x,O.y,-0.295); dial.receiveShadow=true; S.add(dial);
+let DIAL_LABELS=true;
+function drawDial(needleDeg, green){ // green 0..1 flood
+ const g=dg, w=2048, cx=1024, cy=1024, px=1024/DS, r=DR*px; g.clearRect(0,0,w,w);
+ g.save(); g.translate(cx,cy);
+ const ang=d=>-(180-d)*Math.PI/180; // angle measured from ground on the LEFT side (ladder leans right): needle points up-right
+ // zones (ladder makes angle d with ground, pointing toward +x)
+ const arc=(d0,d1,col,lw,rr=r)=>{g.beginPath();g.arc(0,0,rr,-d1*Math.PI/180,-d0*Math.PI/180);g.strokeStyle=col;g.lineWidth=lw;g.stroke()};
+ arc(5,70,'rgba(214,58,46,.85)',70); arc(80,108,'rgba(214,58,46,.85)',70); arc(70,80,`rgba(46,170,80,${.85})`,70);
+ if(green>0){g.beginPath();g.moveTo(0,0);g.arc(0,0,r-40,-80*Math.PI/180,-70*Math.PI/180);g.closePath();g.fillStyle=`rgba(46,170,80,${.55*green})`;g.fill();}
+ if(DIAL_LABELS) for(let d=5;d<=105;d+=5){const a=-d*Math.PI/180,l=d%15==0?70:36;g.beginPath();g.moveTo(Math.cos(a)*(r+45),Math.sin(a)*(r+45));g.lineTo(Math.cos(a)*(r+45+l),Math.sin(a)*(r+45+l));g.strokeStyle='#2b2b2b';g.lineWidth=d%15==0?12:6;g.stroke();}
+ g.fillStyle='#2b2b2b';g.font='900 86px Sten';g.textAlign='center';g.textBaseline='middle';
+ if(DIAL_LABELS) for(const d of [30,45,60,75,90]){const a=-(d+(d===75?11:5))*Math.PI/180;const x=Math.cos(a)*(r+190),y=Math.sin(a)*(r+190);g.fillText(String(d),x,y);const tw=g.measureText(String(d)).width;g.beginPath();g.arc(x+tw/2+14,y-26,11,0,7);g.lineWidth=7;g.strokeStyle='#2b2b2b';g.stroke();}
+ // needle
+ const a=-needleDeg*Math.PI/180; g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a)*(r+20),Math.sin(a)*(r+20));g.strokeStyle='#1d1d1d';g.lineWidth=26;g.lineCap='round';g.stroke();
+ g.beginPath();g.arc(0,0,34,0,7);g.fillStyle='#1d1d1d';g.fill();
+ g.restore(); dialTex.needsUpdate=true;
+}
+// ---------- ladder (extension ladder, safety yellow fibreglass rails, aluminium rungs)
+const ladder = new THREE.Group(); S.add(ladder);
+const yel = new THREE.MeshStandardMaterial({color:0xf2b705,roughness:.45,metalness:0});
+const alu = new THREE.MeshStandardMaterial({color:0xc9ccd1,roughness:.3,metalness:.9});
+const rub = new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:.9});
+const LZ=0.95, LWID=0.52;
+for(const s of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(0.1,L,0.045),yel);rail.position.set(0,L/2,s*LWID/2);rail.castShadow=true;ladder.add(rail);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.05,0.07),rub);foot.position.set(0,0.0,s*LWID/2);foot.castShadow=true;ladder.add(foot);}
+const rungs=[];for(let y=0.3;y<L-0.1;y+=0.3){const rg=new THREE.Mesh(new THREE.CylinderGeometry(0.024,0.024,LWID,12),alu);rg.rotation.x=Math.PI/2;rg.position.set(0,y,0);rg.castShadow=true;ladder.add(rg);rungs.push(rg)}
+ladder.position.z=LZ;
+// the ladder's local +y runs along the rails; pose by angle th (from ground) and foot x
+function poseLadder(th, footX, lift=0){ ladder.rotation.z = -(Math.PI/2-th); ladder.position.x=footX; ladder.position.y=lift; }
+// ---------- toe line + folding ruler rig (arm test, no people)
+const tape = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.006,0.7), new THREE.MeshStandardMaterial({color:0xf2b705,roughness:.6})); tape.position.set(O.x-0.06,0.045,LZ); tape.receiveShadow=true; S.add(tape);
+const rulerMat = new THREE.MeshStandardMaterial({color:0xf5d020,roughness:.5});
+const rulerTex = canvasTex(128,1024,(g,w,h)=>{g.fillStyle='#f5d020';g.fillRect(0,0,w,h);g.fillStyle='#222';for(let i=0;i<100;i++){const l=i%10==0?56:i%5==0?38:22;g.fillRect(0,i*h/100,l,4)}g.font='900 44px Sten';g.textAlign='center';for(let i=1;i<10;i++){g.save();g.translate(92,i*h/10);g.rotate(Math.PI/2);g.fillText(String(i*10),0,14);g.restore()}g.fillStyle='#9a9a9a';g.fillRect(0,0,w,10);g.fillRect(0,h-10,w,10);});
+const rm = new THREE.MeshStandardMaterial({map:rulerTex,roughness:.5});
+const SH=1.45, RX=O.x-0.12; const reachX = O.x + SH/Math.tan(A75) - 0.05; const armLen=reachX-RX;
+const ruler = new THREE.Group(); ruler.position.set(RX,0.05,LZ+0.32); S.add(ruler);
+const segsV=[], segsH=[]; const NV=7, NH=3;
+for(let i=0;i<NV;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(0.055,SH/NV,0.014),rm);m.castShadow=true;ruler.add(m);segsV.push(m)}
+for(let i=0;i<NH;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(armLen/NH,0.055,0.014),rm);m.castShadow=true;ruler.add(m);segsH.push(m)}
+const tipGlow = new THREE.Mesh(new THREE.SphereGeometry(0.045,16,12), new THREE.MeshStandardMaterial({color:0x2fbf5a,roughness:.4})); ruler.add(tipGlow);
+function poseRuler(pv, ph, ok){ // pv,ph 0..1 unfold
+ const segV=SH/NV; for(let i=0;i<NV;i++){const vis=clamp(pv*NV-i);segsV[i].visible=vis>0;segsV[i].scale.y=Math.max(vis,0.001);segsV[i].position.set(0,i*segV+segV*vis/2,0);}
+ const segH=armLen/NH; for(let i=0;i<NH;i++){const vis=clamp(ph*NH-i);segsH[i].visible=vis>0;segsH[i].scale.x=Math.max(vis,.001);segsH[i].position.set(i*segH+segH*vis/2,SH*pv,0);}
+ tipGlow.visible=ok>0; tipGlow.position.set(armLen,SH,0); tipGlow.scale.setScalar(0.6+ok*0.6);
+ for(const m of [...segsV,...segsH]) m.material=ok>0.5?greenRuler:rm;
+}
+const greenRuler = new THREE.MeshStandardMaterial({color:0x37c160,roughness:.5});
+// ---------- 4:1 tally (tape segments on the wall line + ground)
+const tally=[]; const hTop=L*Math.sin(A75), unit=hTop/4;
+for(let i=0;i<5;i++){const isUp=i<4;const b=new THREE.Mesh(new THREE.BoxGeometry(isUp?0.1:unit*0.98, isUp?unit*0.96:0.1, 0.04), new THREE.MeshStandardMaterial({color:i<4?0xf2b705:0x1d8fe0,roughness:.5}));
+ if(isUp) b.position.set(XW-0.06,unit*i+unit/2,LZ-0.3); else b.position.set(XW-unit/2,0.07,LZ-0.3);
+ b.castShadow=true; S.add(b); tally.push(b);}
+const tallyNums=[];for(let i=0;i<5;i++){const t=canvasTex(256,256,(g,w,h)=>{g.fillStyle=i<4?'#f2b705':'#1d8fe0';g.beginPath();g.arc(128,128,120,0,7);g.fill();g.fillStyle='#111';g.font='900 190px Sten';g.textAlign='center';g.textBaseline='middle';g.fillText(i<4?String(i+1):'1',128,140)});
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32),new THREE.MeshStandardMaterial({map:t,transparent:true,roughness:.6}));
+ if(i<4) m.position.set(XW-0.32,unit*i+unit/2,LZ-0.26); else m.position.set(XW-unit/2,0.36,LZ-0.26);
+ S.add(m);tallyNums.push(m)}
+// ---------- A-frame step ladder (limit shot)
+const step = new THREE.Group(); S.add(step);
+{const red=new THREE.MeshStandardMaterial({color:0xd0d4d9,roughness:.35,metalness:.85});
+ for(const sx of [-1,1]) for(const sz of [-1,1]){const r=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.9,0.04),red);r.position.set(sx*0.33,0.92,sz*0.24);r.rotation.z=sx*0.17;r.castShadow=true;step.add(r)}
+ for(let i=1;i<5;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.03,0.5),red);st.position.set(-0.33+0.055*i*0.5-0.0,i*0.38,0);st.castShadow=true;step.add(st)}
+ const top=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.06,0.56),new THREE.MeshStandardMaterial({color:0xe4572e,roughness:.5}));top.position.y=1.86;top.castShadow=true;step.add(top);}
+step.position.set(-1.9,0,1.1);
+// ---------- stencil captions painted on the back wall
+const capMeshes={};
+function stencilCaption(key, lines, wx, wy, wsize){ // lines: [{words:[...], size, color}] ; returns updater(progressPerWord[])
+ const cw=2048, ch=1024, c=document.createElement('canvas'); c.width=cw; c.height=ch; const g=c.getContext('2d');
+ const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(wsize, wsize/2), new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-4}));
+ m.position.set(wx,wy,-0.293); m.receiveShadow=true; S.add(m);
+ // layout
+ const items=[]; let y=0; const r=rng(key.length*97+3);
+ g.font='900 100px Sten'; for(const l of lines){let ww=l.words.join(' '); g.font=`900 ${l.size}px Sten`; const lw=g.measureText(ww).width*1.05; if(lw>cw*0.95) l.size=Math.floor(l.size*cw*0.95/lw);} let total=lines.reduce((a,l)=>a+l.size*1.02,0); if(total>ch*0.96){const f=ch*0.96/total; lines.forEach(l=>l.size=Math.floor(l.size*f)); total*=f;} y=(ch-total)/2;
+ for(const l of lines){ g.font=`900 ${l.size}px Sten`; let sp=l.size*0.22; let ws=l.words.map(w=>{const q=w.split('°');return g.measureText(q.join('')).width+(q.length>1?l.size*0.32:0)}); let lw=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1); if(lw>cw*0.95){const f=cw*0.95/lw; l.size=Math.floor(l.size*f); g.font=`900 ${l.size}px Sten`; sp=l.size*0.22; ws=l.words.map(w=>{const q=w.split('°');return g.measureText(q.join('')).width+(q.length>1?l.size*0.32:0)}); lw=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1);} let x=(cw-lw)/2;
+  l.words.forEach((w,i)=>{items.push({w,x,y:y+l.size*0.86,size:l.size,color:l.color,wd:ws[i]}); x+=ws[i]+sp}); y+=l.size*1.02; }
+ const specks=items.map(()=>Array.from({length:260},()=>[r(),r(),r()]));
+ function draw(prog){ g.clearRect(0,0,cw,ch); if(false){const sh=0; if(sh){const ys=items.map(it=>it.y), y0=Math.min(...items.map(it=>it.y-it.size*0.95)), y1=Math.max(...ys)+40, xs0=Math.min(...items.map(it=>it.x))-50, xs1=Math.max(...items.map(it=>it.x+it.wd))+50; g.globalAlpha=0.93; g.fillStyle='#f4efe2'; g.fillRect(xs0,y0-30,xs1-xs0,y1-y0+60); g.globalAlpha=1;}}
+  items.forEach((it,i)=>{const p=prog[i]||0; if(p<=0) return; const a=ss(0,1,p);
+   g.font=`900 ${it.size}px Sten`; g.textBaseline='alphabetic';
+   // overspray halo
+   const qq=it.w.split('°'), tw=qq[0], tail=qq[1]||'', dg=qq.length>1; const degc=(col,ox,oy)=>{if(!dg)return; const w0=g.measureText(tw).width; const dx=it.x+ox+w0+it.size*0.16, dy=it.y+oy-it.size*0.62; g.beginPath(); g.arc(dx,dy,it.size*0.09,0,7); g.lineWidth=it.size*0.065; g.strokeStyle=col; g.stroke(); if(tail){g.fillStyle=col; g.fillText(tail,it.x+ox+w0+it.size*0.32,it.y+oy);}};
+   g.globalAlpha=a*0.22; g.filter='blur(10px)'; g.fillStyle=it.color; g.fillText(tw,it.x,it.y); g.filter='none';
+   if(key==='c1'||key==='c2'||key==='c3'){g.globalAlpha=a*0.95;g.lineJoin='round';g.lineWidth=it.size*0.16;g.strokeStyle='#f4efe2';g.strokeText(tw,it.x,it.y);if(dg){const w0=g.measureText(tw).width;g.beginPath();g.arc(it.x+w0+it.size*0.16,it.y-it.size*0.62,it.size*0.09,0,7);g.stroke();}}
+   g.globalAlpha=a; if(it.color===HERO||it.color===RED||it.color===GRN){g.fillStyle='#1f2a44';g.fillText(tw,it.x+it.size*0.045,it.y+it.size*0.045);degc('#1f2a44',it.size*0.045,it.size*0.045);g.fillStyle=it.color;} g.fillText(tw,it.x,it.y); degc(it.color,0,0);
+   // speckles around the word
+   g.globalAlpha=a*0.5; for(const [u,v,s] of specks[i]){const x=it.x-20+u*(it.wd+40), yy=it.y-it.size*0.9+v*it.size*1.1; g.fillRect(x,yy,1+s*3,1+s*3)}
+   g.globalAlpha=1; });
+  tex.needsUpdate=true; }
+ capMeshes[key]={m,items,draw}; m.visible=false; return capMeshes[key];
+}
+const INK='#1f2a44', HERO='#f2b705', RED='#d63a2e', GRN='#2aa84f';
+// word-level timing helpers
+const words=T.words, lines=T.lines;
+const lineWords=i=>words.filter(w=>w.line===i);
+// captions: one card per VO line; hero word big, yellow
+const caps=[
+ {line:0, key:'c0', L:[{words:['67°?'],size:900,color:HERO},{words:['TOO','FLAT.'],size:620,color:RED}]},
+ {line:1, key:'c1', L:[{words:['265','SET-UPS'],size:260,color:INK},{words:['BY','PROS.'],size:260,color:INK},{words:['AVERAGE:'],size:230,color:INK},{words:['67°'],size:560,color:RED}]},
+ {line:2, key:'c2', L:[{words:['STANDARD:','75°'],size:300,color:GRN},{words:['AT','67°'],size:260,color:INK},{words:['+60%','GRIP'],size:420,color:RED}]},
+ {line:3, key:'c3', L:[{words:['THE','FIX','IS'],size:260,color:INK},{words:['PRINTED','ON','IT.'],size:380,color:RED},{words:['ALMOST','NOBODY','USES','IT.'],size:220,color:INK}]},
+ {line:4, key:'c4', L:[{words:['TOES','TO','THE','FEET.'],size:250,color:INK},{words:['ARMS','STRAIGHT.'],size:250,color:INK},{words:['PALMS','TOUCH'],size:250,color:INK},{words:['A','RUNG.'],size:460,color:HERO}]},
+ {line:5, key:'c5', L:[{words:['75°.'],size:520,color:INK},{words:['LOCKED.'],size:600,color:GRN}]},
+ {line:6, key:'c6', L:[{words:['NOT','FOR','STEP','LADDERS.'],size:300,color:RED},{words:['ONLY','THE','ONES','THAT','LEAN.'],size:200,color:INK}]},
+ {line:7, key:'c7', L:[{words:['SEND','THIS','TO'],size:300,color:INK},{words:['SOMEONE','WITH'],size:300,color:INK},{words:['A','LADDER.'],size:520,color:HERO},{words:["PROF'S",'SECRET','LAB'],size:330,color:RED}]},
+];
+// word time mapping: caption word index -> VO word time (aligned words of that line, in order; numbers/hyphens map to nearest)
+function capWordTimes(c){const vw=lineWords(c.line);const n=c.L.reduce((a,l)=>a+l.words.length,0);const out=[];
+ for(let i=0;i<n;i++){const j=Math.min(vw.length-1,Math.round(i*(vw.length-1)/Math.max(1,n-1)));out.push(vw[j]?vw[j].t:lines[c.line].start)}return out}
+// placement on the wall: above the dial, centred in the visible area
+for(const c of caps){c.obj=stencilCaption(c.key,c.L,-0.42,3.2,3.3);c.times=capWordTimes(c)}
+// source tag (small, ink) on the wall
+const src = stencilCaption('src',[{words:['SOURCE:','CHANG','ET','AL.','2016'],size:200,color:INK},{words:['ERGONOMICS','FIELD','STUDY'],size:200,color:INK}],-0.75,2.3,2.6);
+const src2 = stencilCaption('src2',[{words:['75°','=','ANSI','A14','·','NIOSH'],size:190,color:INK},{words:['GRIP','RATIO','=','PHYSICS'],size:190,color:INK}],-0.75,2.3,2.6);
+// ---------- ghost ladders: 265 measured set-ups (sampled from mean 67.3, sd 3.22)
+const ghosts=[];{const r=rng(77);const gm=()=>new THREE.MeshStandardMaterial({color:0xf2b705,roughness:.6});
+ for(let i=0;i<16;i++){let u1=r()||1e-6,u2=r();const z=Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);const deg=67.3+3.22*z;const g=new THREE.Group();const mt=gm();
+  for(const sgn of [-1,1]){const rl=new THREE.Mesh(new THREE.BoxGeometry(0.06,L,0.03),mt);rl.position.set(0,L/2,sgn*LWID/2);g.add(rl)}
+  for(let y=0.3;y<L-0.1;y+=0.6){const rg=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,LWID),mt);rg.position.set(0,y,0);g.add(rg)}
+  const th=deg*Math.PI/180; g.rotation.z=-(Math.PI/2-th); g.position.set(footAt(th),0,0.35+i*0.14); g.userData={mt,deg}; S.add(g); ghosts.push(g)}}
+const ghost75=new THREE.Group();{const mt=new THREE.MeshStandardMaterial({color:0x2fbf5a,roughness:.5,transparent:true,opacity:0,depthWrite:false});
+ for(const sgn of [-1,1]){const rl=new THREE.Mesh(new THREE.BoxGeometry(0.08,L,0.04),mt);rl.position.set(0,L/2,sgn*LWID/2);ghost75.add(rl)}
+ for(let y=0.3;y<L-0.1;y+=0.3){const rg=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.03,LWID),mt);rg.position.set(0,y,0);ghost75.add(rg)}
+ ghost75.rotation.z=-(Math.PI/2-A75); ghost75.position.set(footAt(A75),0,LZ-0.42); ghost75.userData={mt}; S.add(ghost75)}
+// ---------- grip meter painted on the wall (1x at 75, 1.64x at 67: required friction ~ cot(angle))
+const gripCan=document.createElement('canvas');gripCan.width=512;gripCan.height=1024;const gg=gripCan.getContext('2d');
+const gripTex=new THREE.CanvasTexture(gripCan);gripTex.colorSpace=THREE.SRGBColorSpace;
+const grip=new THREE.Mesh(new THREE.PlaneGeometry(1.1,2.2),new THREE.MeshStandardMaterial({map:gripTex,transparent:true,roughness:.9,polygonOffset:true,polygonOffsetFactor:-3}));grip.position.set(-1.72,1.12,-0.294);S.add(grip);
+function drawGrip(k1,k2){const g=gg;g.clearRect(0,0,512,1024);g.textAlign='center';
+ const base=930, unitH=440; const bar=(x,h,col,lab,top)=>{g.fillStyle='#1f2a44';g.fillRect(x-80+10,base-h+10,160,h);g.fillStyle=col;g.fillRect(x-80,base-h,160,h);g.fillStyle='#1f2a44';g.font='900 64px Sten';g.fillText(lab,x,base+70);if(h>20){g.font='900 72px Sten';g.fillText(top,x,base-h-24)}};
+ bar(140,unitH*k1,'#2aa84f','75',k1>0.95?'1X':''); bar(372,unitH*1.64*k2,'#d63a2e','67',k2>0.95?'1.6X':'');
+ g.beginPath();g.arc(140+50,base+30,9,0,7);g.moveTo(372+59,base+30);g.arc(372+50,base+30,9,0,7);g.lineWidth=6;g.strokeStyle='#1f2a44';g.stroke();gripTex.needsUpdate=true}
+drawGrip(0,0);
+// ---------- angle label on the side rail (generic ANSI-style backward-L: when the line is plumb, the ladder is at 75.5)
+const labelTex=canvasTex(256,640,(g,w,h)=>{g.fillStyle='#f7f3e6';g.fillRect(0,0,w,h);g.strokeStyle='#111';g.lineWidth=10;g.strokeRect(8,8,w-16,h-16);
+ g.fillStyle='#d63a2e';g.fillRect(8,8,w-16,90);g.fillStyle='#fff';g.font='900 50px Sten';g.textAlign='center';g.fillText('ANGLE',w/2,72);
+ // rail (diagonal), toe line, folding-ruler arm test: up from the toes, straight out to a rung
+ g.strokeStyle='#f2b705';g.lineWidth=26;g.beginPath();g.moveTo(150,520);g.lineTo(225,150);g.stroke();
+ g.strokeStyle='#888';g.lineWidth=8;for(let y=180;y<520;y+=60){const x=150+(520-y)/370*75;g.beginPath();g.moveTo(x-14,y);g.lineTo(x+14,y);g.stroke();}
+ g.strokeStyle='#111';g.lineWidth=14;g.lineCap='round';g.beginPath();g.moveTo(60,520);g.lineTo(60,300);g.lineTo(193,300);g.stroke();
+ g.fillStyle='#2aa84f';g.beginPath();g.arc(193,300,15,0,7);g.fill();
+ g.strokeStyle='#111';g.lineWidth=6;g.beginPath();g.moveTo(30,520);g.lineTo(226,520);g.stroke();
+ g.fillStyle='#111';g.font='900 30px Sten';g.fillText('TOES TO FEET',w/2,568);g.fillText('ARMS OUT = RUNG',w/2,604);});
+const label=new THREE.Mesh(new THREE.PlaneGeometry(0.085,0.21),new THREE.MeshStandardMaterial({map:labelTex,roughness:.6}));label.position.set(0,1.3,LWID/2+0.0235);ladder.add(label);
+// red X stamp for the step ladder
+const xMark = new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.6), new THREE.MeshStandardMaterial({transparent:true,roughness:.9,map:canvasTex(512,512,(g,w,h)=>{g.strokeStyle='rgba(214,58,46,.92)';g.lineWidth=60;g.lineCap='round';g.beginPath();g.moveTo(80,80);g.lineTo(432,432);g.moveTo(432,80);g.lineTo(80,432);g.stroke()}),polygonOffset:true,polygonOffsetFactor:-6}));
+xMark.position.set(-1.9,1.2,-0.29); S.add(xMark);
+// ---------- dust puffs at the feet
+const dustTex=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(220,205,180,.7)');gr.addColorStop(1,'rgba(220,205,180,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+const dust=[];{const r=rng(9);for(let i=0;i<40;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTex,transparent:true,depthWrite:false}));s.userData={vx:(r()-.2)*0.6,vy:.15+r()*.35,vz:(r()-.5)*.5,t0:r()*0.6,s:.1+r()*.18};S.add(s);dust.push(s)}}
+function poseDust(t,t0,x){for(const s of dust){const u=s.userData,k=t-t0-u.t0; if(k<0||k>1.6){s.visible=false;continue} s.visible=true;s.position.set(x+u.vx*k,0.05+u.vy*k*(1-k*0.35),LZ+u.vz*k);s.scale.setScalar(u.s*(1+k*2));s.material.opacity=.55*(1-k/1.6)}}
+// ---------- rung-wipe (foreground bar attached to camera)
+const wipe=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.2,16),new THREE.MeshBasicMaterial({color:0xf2b705})); wipe.rotation.z=Math.PI/2; cam.add(wipe); S.add(cam); wipe.visible=false;
+// ---------- shot timing from VO lines
+const st=i=>lines[i].start, en=i=>lines[i].end;
+const cut=[0, st(1)-0.12, st(2)-0.12, st(3)-0.12, st(4)-0.12, st(5)-0.12, st(6)-0.12, st(7)-0.12];
+const DUR = en(7)+0.65; window.DUR=DUR;
+// camera keyframes per shot [pos, target]
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const shotsCam=[
+ [[V(-0.35,1.85,8.3),V(0.3,1.18,0.4)],[V(-0.3,1.85,7.95),V(0.3,1.22,0.4)]],
+ [[V(-3.4,4.6,8.6),V(-0.1,1.7,0.4)],[V(-2.9,4.4,8.2),V(-0.1,1.7,0.4)]],
+ [[V(-0.5,1.9,7.8),V(-0.55,1.95,0)],[V(-0.6,1.9,7.3),V(-0.6,1.95,0)]],
+ [[V(-0.45,1.3,2.35),V(0.05,1.2,1.2)],[V(-0.3,1.25,1.95),V(0.08,1.2,1.2)]],
+ [[V(-1.5,1.05,3.9),V(0.15,1.25,0.8)],[V(-1.25,1.15,3.6),V(0.2,1.3,0.8)]],
+ [[V(-0.25,1.25,3.3),V(0.1,1.3,-0.3)],[V(-0.2,1.2,2.9),V(0.1,1.3,-0.3)]],
+ [[V(-2.0,1.4,6.6),V(-1.9,1.2,0)],[V(-2.1,1.38,6.1),V(-1.9,1.2,0)]],
+ [[V(-0.3,2.3,9.4),V(-0.35,2.8,0)],[V(-0.35,1.85,8.3),V(0.3,1.18,0.4)]],
+];
+const CP={c0:[-0.213,2.82,0.663],c1:[-0.195,3.041,0.771],c2:[-0.72,3.25,0.737],c3:[-0.11,1.331,0.048,1.55],c4:[0.641,2.235,0.489],c5:[-0.035,2.002,0.296],c6:[-2.06,2.589,0.629],c7:[-0.933,3.361,0.707],src:[-0.235,4.05,0.62],src2:[-0.72,3.98,0.62]};
+capMeshes.c3.m.material.depthTest=false; capMeshes.c3.m.renderOrder=20;
+window.CP=CP; window.SC=shotsCam; window.V3=V; window.CUT=cut; window.capMeshes=capMeshes; window.CAM=cam; window.THREE_=THREE;
+let lastNeedle=-1, lastGreen=-1;
+window.renderAt=(t)=>{
+ let si=0; for(let i=0;i<cut.length;i++) if(t>=cut[i]) si=i;
+ const a=cut[si], b=si<cut.length-1?cut[si+1]:DUR; let u=(t-a)/(b-a);
+ // shot 8: hold on brand then crane in the last 0.55 s
+ let [p0,p1]=shotsCam[si]; let k = si===7 ? 0.25*clamp((t-cut[7])/(en(7)-0.15-cut[7]))+0.75*ss(en(7)-0.15,DUR,t) : ss(0,1,u); const kEnd = si===7 ? ss(en(7)-0.15,DUR,t) : 0;
+ const pos=p0[0].clone().lerp(p1[0],k), tgt=p0[1].clone().lerp(p1[1],k);
+ cam.position.copy(pos); cam.lookAt(tgt);
+ if(si===1&&u>0.55){const q=ss(0.55,1,u); cam.position.set(lerp(-0.4,-0.28,q),1.05,lerp(3.8,3.35,q)); cam.lookAt(0.05,1.2,-0.3);}
+ if(si===2&&u>0.45){const q=ss(0.45,1,u); cam.position.set(lerp(-2.02,-1.95,q),1.15,lerp(6.7,6.3,q)); cam.lookAt(-1.8,1.2,-0.3);}
+ // ladder pose by shot
+ let th=A75, fx=footAt(A75), lift=0, fxJ=0; const D=Math.PI/180;
+ if(si===0){ th=(67-6.5*(1-Math.exp(-t*1.4)))*D; fxJ=0; }                       // already sliding at frame 0
+ else if(si===1){ th=(63+4*ss(0,0.25,u))*D; }                       // settles back to the average 67
+ else if(si===2){ th=67*D; }
+ else if(si===3){ th=(67+8.5*ss(0.72,0.95,u))*D; }                  // the label line goes plumb at 75.5
+ else if(si===4){ th=75.5*D; }
+ else if(si===5){ const k5=clamp(u*3); const over=Math.sin(k5*Math.PI*2.5)*Math.exp(-k5*4)*4; th=(70+5.5*ss(0,1,k5)+over)*D; }
+ else if(si===7){ th=lerp(75.5,67,kEnd)*D; }
+ else th=75.5*D;
+ fx=footAt(th);
+ if(si===0) poseDust(t,-0.4,fx); else poseDust(t,-99,0);
+ poseLadder(th,fx,lift);
+ if(si===3){ ladder.updateMatrixWorld(true); const lp=label.getWorldPosition(new THREE.Vector3()); const kz=ss(0,1,u); cam.position.set(lp.x-0.42+0.1*kz, lp.y+0.12, lp.z+1.12-0.35*kz); cam.lookAt(lp.x+0.02, lp.y+0.17, lp.z); }
+ const needle = th*180/Math.PI;
+ const green = si===5? ss(0.25,0.6,u): (si===6? 1 : (si===7? 1-kEnd : 0));
+ // ghosts (shot 2) and the green 75 ghost (shot 3)
+ ghosts.forEach((g,i)=>{const j=i>>1; const k=(si===1&&u<=0.55&&i%2===0)? ss(0.06+j*0.045,0.14+j*0.045,u) : 0; g.visible=k>0.001; g.scale.set(1,Math.max(k,0.001),1);});
+ {const k=si===2? ss(0.02,0.12,u):0; ghost75.visible=k>0.001; ghost75.userData.mt.opacity=0.55*k;}
+ grip.visible=si===2&&u>0.45; if(grip.visible){ drawGrip(ss(0.47,0.6,u), ss(0.62,0.8,u)); }
+ const lab=!((si===1&&u>0.55)||si===3||si===4||si===5||si===0||(si===7&&kEnd>0.5)); if(lab!==DIAL_LABELS||Math.abs(needle-lastNeedle)>0.02||Math.abs(green-lastGreen)>0.01){DIAL_LABELS=lab;drawDial(needle,green);lastNeedle=needle;lastGreen=green;}
+ // ruler (shot 4)
+ if(si===4){ruler.visible=true; poseRuler(ss(0.05,0.4,u), ss(0.4,0.75,u), ss(0.75,0.85,u));} else ruler.visible=false;
+ tape.visible = si===4;
+ // tally (shot 5)
+ const tv = -1;
+ tally.forEach((b,i)=>{const kk=ss(0.08+i*0.14,0.2+i*0.14,tv); b.visible=kk>0; b.scale.set(i<4?1:Math.max(kk,.001), i<4?Math.max(kk,.001):1,1); if(i<4) b.position.y=unit*i+unit*kk/2; else b.position.x=XW-unit*kk/2;});
+ tallyNums.forEach((m,i)=>{const kk=ss(0.15+i*0.14,0.25+i*0.14,tv); m.visible=kk>0; m.scale.setScalar(Math.max(kk,.001));});
+ if(si>5){tally.forEach(b=>b.visible=false);tallyNums.forEach(m=>m.visible=false)}
+ // step ladder (shot 7)
+ step.visible = si===6; if(si===6){step.position.x=lerp(-4.6,-1.9,ss(0,0.3,u));}
+ xMark.visible = si===6 && u>0.32; if(xMark.visible){const kx=ss(0.32,0.42,u); xMark.scale.setScalar(lerp(1.6,1,kx)); xMark.material.opacity=kx;}
+ // captions: show the card of the current line; words spray on 0-2 frames before heard
+ for(const c of caps){ const on = (t>=cut[c.line]) && (c.line===7 ? true : t< (c.line<7?cut[c.line+1]:DUR)); c.obj.m.visible=on;
+   if(on){ const prog=c.times.map(wt=> c.line===0 ? 1 : (t-(wt-0.05))/0.14 ); c.obj.draw(prog);} }
+ // move caption card for shot 7 (step ladder) and 8 so they stay framed
+ for(const k in CP){const [x,y,sc,z]=CP[k]; capMeshes[k].m.position.set(x,y,z===undefined?-0.293:z); capMeshes[k].m.scale.setScalar(sc);} const pin=(key)=>{const m=capMeshes[key].m; const off=new THREE.Vector3(-0.011,0.088,-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(0.051);};
+ if(si===1&&u>0.55) pin('c1'); else capMeshes.c1.m.quaternion.identity();
+ if(si===2&&u>0.45) pin('c2'); else capMeshes.c2.m.quaternion.identity();
+ if(si===3){const m=capMeshes.c3.m; const off=new THREE.Vector3(-0.011,0.088,-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(0.051);} else capMeshes.c3.m.quaternion.identity();
+ window.C0P=window.C0P||[-0.012,0.081,0.082]; if(si===0||(si===7&&kEnd>0.5)){const m=capMeshes.c0.m; const P=window.C0P; const off=new THREE.Vector3(P[0],P[1],-0.45).applyQuaternion(cam.quaternion); m.position.copy(cam.position).add(off); m.quaternion.copy(cam.quaternion); m.scale.setScalar(P[2]); m.material.depthTest=false; m.renderOrder=20;} else capMeshes.c0.m.quaternion.identity();
+ if(si===7&&kEnd>0){ capMeshes.c7.draw(capMeshes.c7.items.map(()=>1-ss(0.25,0.6,kEnd))); const c0=capMeshes.c0; c0.m.visible=kEnd>0.5; if(c0.m.visible) c0.draw(c0.items.map(()=>ss(0.5,0.85,kEnd))); }
+ src.m.visible=si===1; if(si===1) src.draw(src.items.map(()=>1)); src2.m.visible=(si===2&&u<=0.45)||si===3; if(src2.m.visible) src2.draw(src2.items.map(()=>1));
+ // wipe transition: rung sweeps past the lens around each cut (except 0)
+ wipe.visible=false; for(let i=1;i<cut.length;i++){const d=t-cut[i]; if(d>-0.09&&d<0.09){wipe.visible=true; wipe.scale.set(1.8,1,1.8); wipe.position.set(0, lerp(-0.4,0.4,(d+0.09)/0.18), -0.3);} }
+ // living world
+ for(const [m,p,ph] of trees){m.position.x=p.x+Math.sin(t*0.9+ph)*0.12; m.position.y=p.y+Math.cos(t*0.7+ph)*0.05}
+ clouds.forEach((c,i)=>c.position.x=-20+i*10+t*0.25);
+ if(gmat.userData.sh) gmat.userData.sh.uniforms.uT.value=t;
+ // DOF: focus on the wall plane (or the ladder in close shots); pinned captions stay sharp on layer 1
+ const pinned={c0:si===0||(si===7&&kEnd>0.5), c1:si===1&&u>0.55, c2:si===2&&u>0.45, c3:si===3};
+ for(const k in capMeshes){capMeshes[k].m.layers.set(pinned[k]?1:0);}
+ S.traverse(o=>{if(o.isLight)o.layers.enableAll();});
+ dial.visible=!(si===2&&u>0.45);
+ const dir=new THREE.Vector3(); cam.getWorldDirection(dir);
+ let fd; if(si>=3&&si<=5){ladder.updateMatrixWorld(true); fd=label.getWorldPosition(new THREE.Vector3()).distanceTo(cam.position);} else fd=Math.max(0.5,(cam.position.z+0.3)/Math.max(0.05,-dir.z));
+ const close=(si>=3&&si<=5)||(si===1&&u>0.55);
+ bokeh.uniforms.focus.value=fd; bokeh.uniforms.aperture.value=(window.DOF.ap||1)*(close?0.006:0.0018); bokeh.uniforms.maxblur.value=close?0.008:0.005;
+ if(window.DOF.on) composer.render(); else R.render(S,cam);
+};
+window.probe=()=>{const out={};for(const k in capMeshes){const m=capMeshes[k].m;if(!m.visible)continue;const g=m.geometry;g.computeBoundingBox();const b=g.boundingBox;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y]){const v=new THREE.Vector3(x,y,0).applyMatrix4(m.matrixWorld).project(cam);const px=(v.x+1)/2*1080,py=(1-v.y)/2*1920;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}out[k]=[x0|0,y0|0,x1|0,y1|0]}return out};
+window.footScreen=()=>{const v=new THREE.Vector3(ladder.position.x,0.05,LZ+0.26).project(cam);const w=new THREE.Vector3(XW,L*Math.sin(Math.PI/2+ladder.rotation.z),LZ).project(cam);return [((v.x+1)/2*1080)|0,((1-v.y)/2*1920)|0,((w.x+1)/2*1080)|0,((1-w.y)/2*1920)|0]};
+window.READY=true;
+</script></body></html>
