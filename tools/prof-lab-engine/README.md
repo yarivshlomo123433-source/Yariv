@@ -16,3 +16,17 @@ Built for Secret #6 (ladder angle, Dec 2026). Everything is free and runs headle
 | encode | ffmpeg | `-framerate 60 -i frames/f%05d.jpg -i mix.wav -vf noise=alls=3:allf=t,format=yuv420p -c:v libx264 -preset slow -crf 15 -c:a aac -b:a 320k` |
 
 Rules the engine is built around: Shorts safe zone (text y 150-1380 of 1920, x < 950), frame 0 = giant words + motion, the last frame equals frame 0 (loop), no glow, no people or hands. Fonts are OFL (Big Shoulders Stencil, Allerta Stencil, Stardos Stencil). Install: `npm i` (three for the postprocessing addons), `pip install kokoro-onnx pocketsphinx soundfile numpy`, Playwright with Chromium.
+
+## On Yariv's PC (NVIDIA RTX 4050, 6 GB): `gpu.mjs`
+
+No Playwright or python server needed: it drives the installed Chrome over CDP, forces the NVIDIA GPU (`--force_high_performance_gpu`; without it Chrome picks the Intel iGPU) and serves files itself.
+
+| command | what |
+|---|---|
+| `node gpu.mjs bench secret6-ladder` | GPU check + ms/frame at 4K |
+| `node gpu.mjs still secret6-ladder 0,5,10` | PNG stills (540x960 default, `--w --h`) + `probe()` |
+| `node gpu.mjs render secret6-ladder` | 4K frames, 2 workers (best: 3+ run out of VRAM and get 4x slower), resumes |
+| `node gpu.mjs encode secret6-ladder [--fast]` | libx264 master settings; `--fast` = NVENC preview (~25 s) |
+| `node gpu.mjs all secret6-ladder` | render + encode |
+
+Measured Dec 7 2026, Secret #6 (29.1 s, 1747 frames @ 4K60): 2 workers ~100 ms/frame, ~3 min full render (1 worker ~5.4 min; CPU SwiftShader ~2 h).

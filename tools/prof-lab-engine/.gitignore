@@ -1,0 +1,5 @@
+node_modules/
+package-lock.json
+episodes/*/frames/
+episodes/*/stills/
+episodes/*/out.mp4
