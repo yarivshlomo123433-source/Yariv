@@ -48,7 +48,7 @@ Fixed rules: no glow/bloom; 4K, high frame rate, sharp; captions never the plain
 
 ## 6. Money, security, publishing
 - Never buy anything or spend credits (Higgsfield, ElevenLabs, vidIQ generation, Fab paid, anything).
-- Never upload or publish. I upload myself (from the computer, not the phone).
+- Upload (Dec 9 2026, Yariv: "מאשר את הכלל"): upload a video ONLY after Yariv writes "תעלה" in chat for THAT video (his phone is fine). Upload through YouTube Studio in Claude's built-in browser, check the channel id UChFH5qWVV1PvH6JaFNVk01Q first, publish at once unless he names a time, then send him the link. Nothing else gets published, and a standing/old approval never counts for a new video.
 - Fab / Megascans: free assets only.
 - Never type passwords. Never click Claude's own windows.
 - Use my PC only for what we agreed (render scripts, Unreal/Blender jobs). Anything else: ask first.
