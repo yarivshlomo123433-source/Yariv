@@ -20,3 +20,16 @@
 **מה למדתי:** (ימולא אחרי הנתונים)
 
 **הימור נוסף לבדיקה:** #7 דומה ל-#5 ברעיון "נראה עובד ולא עובד", אבל בנוי באור ובמסך מחולק. אם אחוז הצופים שנשארו ב-#7 יהיה גבוה בהרבה מ-#5, הבעיה של #5 הייתה הביצוע (פריים 0 כהה) ולא הרעיון.
+
+## 8.12.2026: Kokoro installed on the PC
+Yariv approved in chat, Dec 8 ~06:50, answering "מאשר להתקין?" with "כן": pip kokoro-onnx + pocketsphinx (PyPI), and the Kokoro model files from GitHub releases thewh1teagle/kokoro-onnx into tools\kmodel. This is the second exception to the "GitHub downloads only to the cloud" rule, after Forma.
+
+## 8.12.2026: Yariv's note on #6 + #7
+"2 הסירטונים האחרונים כמעט כולם אותו שוט, זה חייב טיפה סיפור יותר יפה לסרטון של הערב". Saved as production-lessons rule 13: the next video gets a story map with a new place or scale at every beat, and no more than 2 shots in a row on the same object. #7 is going up from the phone (1080p60 file).
+
+## 8.12.2026: #7 uploaded
+Yariv uploaded Secret #7 from his phone on Dec 8 (1080p60 file). Check the bets above 48 h after the upload (Dec 10) from his Studio screenshots. Rule 14 added: no links in descriptions until the channel is verified.
+- #7 at 44 min (Yariv's screenshots, 10:16): 3 engaged views, viewed vs swiped 50% / 50%, avg view duration 0:12 of 0:21.8 (~55%), 0 hype. Sample is ~6 impressions: too small to judge. Compare again at 48 h.
+
+## 9.12.2026: #7 flopped (Yariv)
+Yariv: "זה בגלל שאתה עושה את כל הסרטון על אותו פריים". In #7, ~90% of the frames were the same breaker panel, and the gate (9.1) did not measure it. Rule 16 added: a hard, measurable gate of at most 30% of frames per setting and at least 5 settings.

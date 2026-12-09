@@ -85,7 +85,7 @@ async function openPage(url, w = 540, h = 960) {
   const gpu = await ev(`(()=>{const g=document.createElement('canvas').getContext('webgl2');const d=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(d.UNMASKED_RENDERER_WEBGL)})()`);
   return { ev, gpu, close: () => { try { ws.close(); } catch {} br.kill(); } };
 }
-const grab = (t, type, q) => `(async()=>{window.renderAt(${t});return document.querySelector('canvas').toDataURL('${type}',${q})})()`;
+const grab = (t, type, q) => `(async()=>{await window.renderAt(${t});return document.querySelector('canvas').toDataURL('${type}',${q})})()`;
 const warnGpu = (gpu) => console.log(/NVIDIA/i.test(gpu) ? 'GPU: ' + gpu : '!! NOT on NVIDIA: ' + gpu);
 
 // ---------- ffmpeg (winget install may not be on PATH in old shells) ----------
@@ -114,7 +114,7 @@ try {
     p.close();
   } else if (cmd === 'still') {
     const w = +opt('w', 540), h = +opt('h', 960); const times = (rest[0] && !rest[0].startsWith('--') ? rest[0] : '0').split(',').map(Number);
-    const p = await openPage(`${base}?w=${w}&h=${h}`, w, h); warnGpu(p.gpu);
+    const p = await openPage(`${base}?w=${w}&h=${h}${opt("q","")}`, w, h); warnGpu(p.gpu);
     fs.mkdirSync(path.join(EP, 'stills'), { recursive: true });
     for (const t of times) {
       await p.ev(`window.renderAt(${t})`);
