@@ -10,15 +10,15 @@
 Updated by the producer after every video. A rule here is a gate, not advice. Target: a full video in <= 2 h.
 
 ## Clock (time boxes; the producer reports the clock to Yariv at each stage)
-| stage | max | done when |
-|---|---|---|
-| topic | 20 min | hack-list search done FIRST; hidden part/mechanism + the law/standard behind it; 2 owners, quotes opened (not snippets); gatekeeper 9 |
-| script + VO + word timings | 15 min | <= 70 words, Kokoro bm_fable 1.15-1.22, words.json |
-| refs + shot list | 20 min | every shot lists its render engine + seconds; total render <= 45 min |
-| stills of ALL shots | 30 min | one round + one fix round, contact sheet |
-| PRE-GATE (gatekeeper on stills + sound plan) | 10 min | NO full render before this passes |
-| full render | 45 min | EEVEE 1080x1920 60 fps 32 spp, RT half-res, 1 shadow ray |
-| final gate + one fix pass | 20 min | 9+, partial re-render only |
+| stage | max | done when | #9 real (Dec 10) |
+|---|---|---|---|
+| topic | 20 min | hack-list search done FIRST; hidden part/mechanism + the law/standard behind it; 2 owners, quotes opened (not snippets); gatekeeper 9 | ~70 min (4 gate rounds) |
+| script + VO + word timings | 15 min | <= 70 words, Kokoro bm_fable 1.15-1.22, words.json | ~20 min |
+| refs + shot list | 20 min | every shot lists its render engine + seconds; total render <= 45 min | ~30 min (first plan had 5-7 h of Cycles) |
+| stills of ALL shots | 30 min | one round + one fix round, contact sheet | ~90 min (4 rounds, cameras written blind) |
+| PRE-GATE (gatekeeper on stills + sound plan) | 10 min | NO full render before this passes | skipped -> v1 failed 4/10 |
+| full render | 45 min | EEVEE 1080x1920 60 fps 32 spp, RT half-res, 1 shadow ray | ~36 min x4 renders |
+| final gate + one fix pass | 20 min | 9+, partial re-render only | ~3 h of post patches (6 -> 6 -> 6) |
 
 ## Picture (from #9)
 - EEVEE only. No Cycles shots. 4K = lanczos upscale, called "upscaled".
@@ -69,3 +69,40 @@ Keep the realistic EEVEE world + in-world words + bright frame 0 + end card loop
 4. FINAL render once, only after the animatic passes (EEVEE 1080x1920 60 fps 32 spp, RT half-res, <= 40 min). After it: a still-quality check only (no motion changes allowed at this stage).
 5. Builders work in parallel, one per shot, each owns its shot's .blend.
 Budget: topic 20 + script/VO 15 + lookdev 25 + build/animatic 30 + animatic gate/fixes 15 + final render 40 = ~2.4 h, and the final render runs unattended.
+
+## CHANNEL RULE: the verdict is at 3 hours (Dec 10 2026, Yariv, from every video on the channel)
+A Short that has not climbed after 2-3 h does not take off later. channel-analyst judges every video at 3 h (viewed%, avg view %), not at 24-48 h, and its FIX rules go into the next video at once.
+
+
+## SCHOOL 2026-12-10: hard rules from today's repeated mistakes (numbered, every agent)
+1. A fix is done only when the gatekeeper sees it in frames it pulled itself. Builder fix-lists are claims, not proof (3 gates found "fixed" items still on screen).
+2. Every re-check diffs old vs new text/frames line by line: what was REMOVED (slow-mo, a hit, a word) and what NEW overclaim the fix added.
+3. Before the first still, every camera is checked by numbers: not inside geometry, hero + every caption word box inside the safe zone (world_to_camera_view of bound_box). No camera is written blind.
+4. Every build starts clean: nodes.clear() AND purge orphan materials/node groups in the live Blender (stale ripple chains piled up 5x).
+5. Bright emitters reflected in water/glossy surfaces: use light linking so the hero water does not mirror area lights (the "white rectangles").
+6. Ink colours are tested in a still under AgX before use (red #C21A12 rendered salmon, black rendered grey).
+7. SFX cues are re-derived from measured contact frames after EVERY re-render; a cue list keyed to shot starts is invalid.
+8. Topic files: 2+ independent owners per claim, each with URL + opened quote; mark "opened" vs "snippet". A press release of the same paper is not a second source.
+9. script-writer counts the approved lines' words BEFORE writing (cap 70).
+10. Agents never poll for a file; the producer hands each agent its exact input file and version.
+11. On a time-boxed fix: first still within 10 min, design after seeing it.
+12. Every plan states its total render time up front; over budget = rejected before building.
+
+## SCHOOL 2026-12-10 (b): measurable gate checks (from the gatekeeper's playbook review)
+13. Caption mode: each video declares ONE mode in the shot list, IN-WORLD (default) or OVERLAY. The "every word as caption, in-world is extra" lines apply to OVERLAY only. The yellow-pop line in agent-lessons (secret9 v4) is SUPERSEDED.
+14. Overlap check: per frame at 2 fps, every caption box vs every in-world text box and the hero box; any intersection = FAIL. Printed by the render script.
+15. Jump scan on a versioned raw (frame count must equal duration x 60, else void): spike > 3x local median off a cut; freeze = diff < 0.02 for 3+ frames; alternation (30 fps doubling); every dissolve checked at 2 fps for double images. Never fix a jump with a held frame.
+16. Music-under-VO = integrated LUFS of VO stem minus music stem (music folded to mono), measured by the gate; 18-20 dB. A reported block mean does not count.
+17. Cameras checked at start / mid / LAST frame of every move; scan for parts inside opaque objects.
+18. Phone copy < 30 MB, checked first.
+19. Gate diffs the script beat table vs frames row by row (beat visible with its cause); one "no" = FAIL.
+20. Frame 0 metrics: contrast = std of luma (0-255); bright area = fraction of pixels with luma > 160.
+21. Every cut lists its transition type in the shot list; a hard cut without a listed reason = FAIL.
+22. Sound proof: sound.md lists per cue the source file, library and licence; the gate greps audio code for synthesis (modal|karplus|np.sin|noise burst): a hit = FAIL.
+OPEN, needs Yariv: (a) one budget (2 h vs 2.4 h animatic, render cap 30/40/45 min), (b) VO <= 55 words / video 20-24 s, (c) approve ONE free recording library (FilmCow: royalty-free, commercial OK; VCSL: CC0) before #10, (d) "KEEP" = method only, new world/caption material.
+23. Frame 0 is mid-action: every shot is animated from frame -12 (pre-roll), so the hero already moves at frame 0; the spoken question is fully on screen by 0.8 s.
+24. Object-carried cuts = match-on-action: shots.md names per cut the carrier, its exit screen point + direction on the last frame and entry point + direction on the next first frame; the builder checks both (world_to_camera_view); a jump > 60 px or a stop at the cut = FAIL before any still. No cross-dissolves (they left double images in #9).
+25. Payoff in the last 3 s, not mid-video.
+OPEN, needs Yariv: (e) loop ending: last frame = frame 0's composition with the channel name built inside that frame, instead of the separate >= 2.5 s end card.
+26. Water close-ups: transmission 1, IOR 1.333, rough 0.06, DITHERED + raytrace refraction + thickness SLAB; key/fill light-linked EXCLUDE, one thin area light linked INCLUDE to the water for the reflection (school/2026-12-10/water_school.py). Gate: the bottom is visible through the water. Open gap: rings too regular (decal look), no depth tint.
+27. Animatic preset: 25%, 4 spp, ray tracing ON half-res when a shot has water or glass (RT off turns water into a dark slab). Never judge water in an RT-off animatic.
