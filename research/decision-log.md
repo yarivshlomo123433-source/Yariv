@@ -33,3 +33,7 @@ Yariv uploaded Secret #7 from his phone on Dec 8 (1080p60 file). Check the bets 
 
 ## 9.12.2026: #7 flopped (Yariv)
 Yariv: "זה בגלל שאתה עושה את כל הסרטון על אותו פריים". In #7, ~90% of the frames were the same breaker panel, and the gate (9.1) did not measure it. Rule 16 added: a hard, measurable gate of at most 30% of frames per setting and at least 5 settings.
+
+## 10.12.2026: one-video exception to NO SYNTH SOUNDS (Secret #9 only)
+Yariv, ~10:00, after the real-recording downloads were blocked by the permission system: "אין מה לעשות תנסה לעשות מוזיקה בקוד עד הערב אני לא בבית ואני צריך סרטון". Producer reading: code-built music (and code-built SFX, since no recordings are on the PC) allowed for #9 only. Tonight Yariv downloads FilmCow (filmcow.itch.io) + VCSL into tools/sfx; from #10 on, real recordings again.
+10.12.2026: Yariv approved the ALL-BLENDER FAST PIPELINE with an animatic (25% res EEVEE) reviewed before one final render ('סגור מעולה'). In force from #10. 2-h ultimatum and 'nothing visual reused' at the top of studio-playbook.md.
