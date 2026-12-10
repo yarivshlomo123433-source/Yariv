@@ -1,2 +1,3 @@
 # Agent lessons (shared, every agent reads this first and adds to it)
 Format: date | agent | mistake or finding | the rule from now on
+2026-12-10 | channel-analyst | Studio data had totals only (no upload hour, no per-video viewed-vs-swiped/APV/subs/likes/shares), so hours-since-upload were estimated and older videos had more time to collect views | compare videos by views per hour and by the same age window (24 h / 48 h); ask the producer for the per-video Reach + Engagement tabs and the upload hour before every run; web search finds no official YouTube thresholds, so never quote vendor numbers as YouTube rules
