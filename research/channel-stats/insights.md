@@ -19,3 +19,20 @@ FIX for #9: 1 spoken two-choice comment question with a personal stake (target: 
 EXPERIMENT #9: only new variable = spoken A/B comment question in the last 3 s (answer choices physically in the world). Measure comments per 1,000 views at 24 h vs 0.14.
 Data request: producer to copy per-video Reach/Engagement (viewed vs swiped, avg % viewed, subs gained, likes, shares, upload hour) for #2-#8.
 Proposal to Yariv (8/8 videos, not written to the skill): every video needs a SPOKEN comment trigger; comments are ~0 on all 8.
+
+## 2026-12-11 | channel-analyst | data: 2026-12-09/10/11.md + retro/secret9.md
+Sample: 3 videos with stayed %, 1 with avg % viewed. SMALL SAMPLE: correlation, not proof. Shares not shown.
+| video | stayed % | avg % viewed | views (age) | views/h | likes (/1k) | subs (/1k) | watch h |
+|---|---|---|---|---|---|---|---|
+| #9 dryer 0:32, up 13:53 IL | 58.7 BEST (49.1 at 1.8 h) | 71 | 903 (10.5 h) | 86 at 10.5 h (68 at 1.8 h) | 8 (8.9) | 1 (1.1) | 3.5 BEST |
+| #8 tires 0:25, up 17:07 IL | 47.4 (45.2 at 3 h) | ~80 at 3 h | 1,022 (31 h) | 225 at 2.9 h, 72 at 13 h, 33 at 31 h | 13 BEST (12.7) | 0 WORST | 2.7 |
+| #7 ashtrays 0:28, up 19:05 IL | 39.0 WORST | n/a | 742 (53 h) | 21 at 35 h, 14 at 53 h | 7 (9.4) | 2 BEST (2.7) | 1.9 |
+Equal age (~10-13 h): #9 903 at 10.5 h vs #8 942 at 13 h -> #9 slightly ahead per hour (86 vs 72).
+3-HOUR RULE (Dec 10) does NOT hold on the data: #9 had 123 at 1.8 h and x7 by 10.5 h; #8 had 647 at 2.9 h and only +58% after. Early hours predicted neither. Likely cause (GUESS): #9 went up 13:53 IL = 06:53 US Eastern / 03:53 Pacific, so the first hours had no US audience; #8 went up 10:07 ET. Also early stayed % is noisy (49.1 -> 58.7).
+Ceiling: every video since #2 stops at ~500-1,340 views within ~36 h. No video has left the test batch yet; the goal is to break 1,400, not to beat the last one by 50 views.
+Comments: 0 on #7, #8, #9. The #9 experiment (spoken A/B comment question) was NOT run: #9's pinned comment was a disclaimer, not a question.
+KEEP: 1 frame 0 = danger + hero + giant words, bright, moving (stayed 14.4 -> 39 -> 47.4 -> 58.7 as frame 0 improved) | 2 realistic in-world world + words (#9: 71% avg viewed at 32 s) | 3 an object the viewer owns + a payoff the viewer can act on (#8, #9 > #7 trivia on stayed; GUESS).
+FIX for #10: 1 upload at a fixed 17:00 IL (10:00 ET), every video, so the hour stops being a hidden variable | 2 length 22-26 s, payoff in the last 3 s, loop to frame 0; target avg % viewed >= 80% and stayed >= 60% | 3 a series hook built in-world on the last frame ("Secret #11 tomorrow") + a one-line command the viewer can do today; target likes >= 12/1k, subs >= 2/1k.
+EXPERIMENT #10 (carried, never run): spoken A/B comment question in the last 3 s, both answers physically in the world, pinned comment = the same question. Metric: comments per 1,000 views at 24 h vs 0.
+Rule proposal to Yariv (replace the 3-hour rule): at 3 h read stayed % only (direction); verdict on views at 24 h, compared by views per hour at equal age with the same upload hour.
+Proposal to Yariv (frame-0 rule holds on 4 videos #5, #7, #8, #9): proposed for production-lessons, not written there.
