@@ -29,3 +29,10 @@ Updated by the producer after every video. A rule here is a gate, not advice. Ta
 
 ## Facts
 - Every number says where and when (e.g. "110 US deaths, 1980-86"). Never "law" for a voluntary standard.
+
+## After EVERY video: retro before the next one starts (Yariv, Dec 10 2026: "learn from every video, not only at night")
+Right after the final gate (pass or fail) and again after Yariv's verdict on the video:
+1. Producer writes research/retro/<video>.md: real time per stage vs the clock, every gate fail with its cause, Yariv's words.
+2. Every agent that worked on the video reads the retro + the gate report and writes 1-3 lines in agent-lessons.md (what it got wrong, the rule from now on).
+3. Producer folds them into this playbook at once (a numbered hard rule, not a note). The next video may not start until this is done.
+4. When the video's numbers arrive (channel-analyst), its KEEP/FIX lines are added to the same retro file.
